@@ -1,0 +1,15 @@
+{
+  "gerador": "image_gen.imagegen",
+  "modo": "built-in",
+  "uso": "Acervo da revisão anterior. Fotografias ilustrativas com pessoas fictícias, sem referências nos componentes de produção. As capas padrão agora usam SVGs abstratos originais em js/presentation-design.js.",
+  "imagens": [
+    {
+      "arquivo": "assets/editorial/planejamento-medico-fizgo.png",
+      "prompt": "Use case: photorealistic-natural. Asset type: hero image for Fizgo Digital's premium medical marketing onboarding and commercial presentation. Create a sophisticated editorial photograph of a Brazilian woman physician in her late 30s and a marketing strategist collaborating at a light oak desk in a contemporary warm clinic office, looking at a tablet together. This is an illustrative fictional scene, no real person or client likeness. Natural relaxed posture, authentic skin texture, understated professional clothing, subtle white medical coat, no stethoscope stereotype. Wide landscape composition suitable for a presentation cover, subjects positioned in the right two thirds with calm architectural negative space on the left. Soft window daylight, warm ivory walls, sage green upholstery, plants, charcoal and restrained emerald accents, premium architecture magazine photographic treatment. No patients, no procedures, no health conditions, no medical records, no readable screens, no text, no logo, no watermark. Credible and human, not glossy stock photo."
+    },
+    {
+      "arquivo": "assets/editorial/planejamento-negocios-fizgo.png",
+      "prompt": "Use case: photorealistic-natural. Asset type: premium commercial presentation and onboarding landing page cover for Brazilian marketing agency Fizgo Digital. A sophisticated editorial photograph of two Brazilian business professionals in their 30s, a woman founder and a man brand strategist, discussing a content strategy at a warm contemporary creative studio. Natural candid interaction, reviewing a tablet and a few unbranded printed moodboard sheets with no readable text. Wide landscape composition, subjects predominantly on the right half, quiet architectural negative space on the left. Warm ivory walls, pale oak, sage green furnishings, subtle plants, gentle late morning window light, restrained charcoal clothing. Authentic realistic texture, premium architecture and business magazine photography, inviting and credible. Fictional illustrative people, no resemblance to public figures. No medical clothing, no logos, no charts with invented metrics, no text, no watermark. The image should complement dark forest green, lime accents and elegant large typography."
+    }
+  ]
+}

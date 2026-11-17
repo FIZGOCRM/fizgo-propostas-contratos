@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fizgo · demonstração da estratégia</title>
+    <link rel="icon" href="../assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../css/app.css" />
+    <link rel="stylesheet" href="../css/onboarding.css" />
+    <link rel="stylesheet" href="../css/doc.css" />
+    <link rel="stylesheet" href="../css/proposta.css" />
+    <link rel="stylesheet" href="../css/form-experience.css" />
+    <link rel="stylesheet" href="../css/intake-premium.css" />
+    <link rel="stylesheet" href="../css/editorial-premium.css" />
+    <link rel="stylesheet" href="../css/workshop.css" />
+    <style>
+      body {
+        margin: 0;
+        background: #080a08;
+        color: #f2f3ea;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+      }
+      .demo-toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        gap: 20px;
+        align-items: center;
+        flex-wrap: wrap;
+        background: #0d100df5;
+        border-bottom: 1px solid #343d2e;
+        padding: 18px 28px;
+      }
+      .demo-toolbar h1 {
+        font-size: 15px;
+        margin: 0;
+      }
+      .demo-toolbar small {
+        color: #a3b292;
+        font-size: 10px;
+        display: block;
+        margin-top: 6px;
+      }
+      .demo-toolbar nav {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-left: auto;
+      }
+      .demo-toolbar button {
+        border: 1px solid #35422d;
+        border-radius: 5px;
+        padding: 10px 13px;
+        background: transparent;
+        color: #c4d0b7;
+        cursor: pointer;
+        font:
+          600 11px 'Plus Jakarta Sans',
+          sans-serif;
+      }
+      .demo-toolbar button[aria-pressed='true'] {
+        background: #ceff66;
+        color: #11160c;
+      }
+      .demo-toolbar label {
+        font-size: 11px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .demo-notice {
+        padding: 12px 28px;
+        font-size: 11px;
+        color: #9baa8d;
+        border-bottom: 1px solid #263021;
+      }
+      .demo-notice a {
+        color: #ceff66;
+      }
+      .demo-stage {
+        padding: 24px 0 60px;
+      }
+      .demo-stage .onb-lp-body {
+        max-width: 1300px;
+        margin: auto;
+      }
+      .demo-stage .fz-doc {
+        width: max-content;
+        max-width: 100%;
+        margin: auto;
+      }
+      .demo-stage .page {
+        margin: 0 auto 24px;
+      }
+      .demo-slides {
+        max-width: 1280px;
+        margin: auto;
+        padding: 0 12px;
+      }
+      .demo-slides > h2 {
+        font-size: 14px;
+        margin: 32px 0 12px;
+        color: #9cac8e;
+      }
+      .demo-slide-scroll {
+        overflow-x: auto;
+        border: 1px solid #39402f;
+      }
+      .demo-slide-scroll .onb-slide-canvas {
+        width: 1280px;
+        height: 720px;
+        background: #080a08;
+        color: #f2f3ea;
+        overflow: hidden;
+        box-sizing: border-box;
+      }
+      .demo-slide-scroll .onb-slide-foot {
+        flex-shrink: 0;
+      }
+      .demo-check {
+        padding: 12px;
+        font: 12px/1.6 system-ui;
+        color: #a8b899;
+      }
+      .demo-error {
+        padding: 48px;
+        color: #efb897;
+      }
+      .demo-brief-note {
+        margin-top: 20px;
+        padding: 18px;
+        border-left: 2px solid #ceff66;
+        color: #a7b997;
+        font-size: 12px;
+      }
+      @media (max-width: 700px) {
+        .demo-toolbar {
+          padding: 14px;
+          gap: 12px;
+        }
+        .demo-toolbar nav {
+          margin-left: 0;
+        }
+        .demo-notice {
+          padding: 10px 14px;
+        }
+        .demo-stage {
+          padding-top: 12px;
+        }
+        .demo-stage .onb-lp-body {
+          padding: 0 8px;
+        }
+        .demo-stage .fz-doc {
+          overflow: auto;
+        }
+        .demo-toolbar label {
+          margin-left: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="demo-toolbar">
+      <div>
+        <h1>Fizgo · estratégia em apresentação</h1>
+        <small>DEMONSTRAÇÃO COM CLIENTE E DADOS FICTÍCIOS</small>
+      </div>
+      <nav aria-label="Demonstrações">
+        <button data-view="proposta" aria-pressed="true">Proposta</button
+        ><button data-view="onboarding" aria-pressed="false">Onboarding</button
+        ><button data-view="slides" aria-pressed="false">Lâminas</button
+        ><button data-view="alinhamento" aria-pressed="false">Alinhamento</button>
+      </nav>
+      <label><input type="checkbox" id="demo-edit" /> Experimentar edição</label>
+    </header>
+    <div class="demo-notice">
+      Esta página usa os componentes do aplicativo com dados em memória. Alterações aqui são
+      descartadas ao recarregar. <a href="../index.html#/onboarding">Abrir o aplicativo</a> ·
+      <a href="ESTRATEGIA-CONTEUDO.html">Ver o que mudou e as referências</a>
+    </div>
+    <main class="demo-stage" id="demo-stage" aria-live="polite">
+      <p>Preparando demonstração…</p>
+    </main>
+    <div id="modal-root"></div>
+    <script type="module">
+      import { store, freshState } from '../js/store.js';
+      import { novaProposta, novoOnboarding } from '../js/flow.js';
+      import { initStrategy } from '../js/onboarding-strategy.js';
+      import {
+        initMarketing,
+        generateContentDrafts,
+        marketingSectionHTML,
+        bindMarketingWorkshop,
+      } from '../js/marketing-workshop.js';
+      import { trafficSectionHTML, bindTrafficScenario } from '../js/traffic-scenarios.js';
+      import { leadJourneySectionHTML, bindLeadJourney } from '../js/lead-journey.js';
+      import { alignmentSectionHTML, bindAlignment } from '../js/alignment-visuals.js';
+      import { workshopSlideHTML } from '../js/workshop-views.js';
+      import { renderProposta } from '../js/render-proposta.js';
+      import {
+        presentationArtworkHTML,
+        coverSettingsHTML,
+        bindCoverSettings,
+      } from '../js/presentation-design.js';
+      import { logoSVG } from '../js/logo.js';
+      import { esc } from '../js/util.js';
+
+      // A demonstração não abre o IndexedDB, não carrega cadastros e não envia requisições à API.
+      store.state = freshState();
+      store.save = () => {};
+      const client = {
+        id: 'demo-clinica',
+        nome: 'Clínica Exemplo',
+        nomeFantasia: 'Clínica Exemplo',
+        contato: 'Equipe de demonstração',
+        cidade: 'Três Lagoas',
+        uf: 'MS',
+      };
+      store.state.clientes.push(client);
+      const p = novaProposta(client.id);
+      Object.assign(p, {
+        nicho: 'endocrinologia',
+        capaFrase: 'Clareza na mensagem.\n*Direção para crescer.*',
+        introTexto:
+          'Um plano para organizar a comunicação, esclarecer dúvidas e conectar conteúdo, campanhas e atendimento.',
+        paginas: { quemSomos: true, metodo: true, resultados: false },
+      });
+      const s = novoOnboarding({ clienteId: client.id });
+      s.estrategia = {
+        nicho: 'endocrinologia',
+        cidade: 'Três Lagoas / MS',
+        pesquisa: {},
+        benchmarks: [],
+        secoes: [],
+        foco: 'Saúde metabólica',
+        hipotese: 'Exemplo de hipótese para discussão, sem pesquisa real nesta demonstração.',
+      };
+      initStrategy(s);
+      const answers = {
+        objecoes:
+          'Não entendi o que está incluído na consulta.\nNão sei se devo procurar esta especialidade.',
+        duvidas: 'Como funciona a primeira consulta?\nQual é o caminho para agendar?',
+        escolha:
+          'Explicações claras e cuidado individualizado.\nFacilidade para falar com a recepção.',
+      };
+      for (const [key, value] of Object.entries(answers))
+        s.perguntas.find((q) => q.id === 'refinar_' + key).resposta = value;
+      Object.assign(initMarketing(s).propostaValor, {
+        publico: 'Adultos que buscam orientação sobre saúde metabólica',
+        destino: 'Compreender a própria saúde e as opções de cuidado',
+        solucao: 'Acompanhamento endocrinológico individualizado',
+        diferencial: 'Explicações claras e seguimento organizado',
+        prova: 'Exemplo: apresentar o processo da consulta e os materiais aprovados.',
+        limites: 'Sem prometer resultados clínicos. Revisar o conteúdo com o responsável técnico.',
+      });
+      generateContentDrafts(s);
+      s.trafego = {
+        investimentoMensal: 3000,
+        honorarios: 1500,
+        outrosCustos: 500,
+        cplEstimado: 30,
+        taxaConversao: 10,
+        ticketMedio: 1000,
+        margemPct: 60,
+        faturamentoAtual: 10000,
+        expectativaFaturamento: 15000,
+        destino: 'Google e Meta → WhatsApp da recepção · Três Lagoas',
+        observacoes:
+          'Dados fictícios para experimentar o simulador. Substitua por histórico e premissas verificadas.',
+      };
+      Object.assign(s.atendimento, {
+        horarios: 'Segunda a sexta, das 8h às 18h · WhatsApp e CRM',
+        primeiraResposta: 'Até 15 minutos no horário de atendimento · exemplo a combinar',
+        retornos: 'Retorno na data combinada e respeito à preferência do contato',
+      });
+      s.atendimento.etapas.forEach((step) => {
+        step.responsavel = 'Recepção / equipe responsável';
+        step.sla = 'Conforme rotina combinada';
+      });
+      const a = novoOnboarding({ clienteId: client.id, tipo: 'alinhamento' });
+      initStrategy(a);
+      a.alinhamento45 = {
+        indicadores: {
+          anterior: { investimento: 3000, leads: 100, conversoes: 10, receita: 10000 },
+          atual: { investimento: 3600, leads: 150, conversoes: 18, receita: 14400 },
+        },
+        fonteIndicadores: 'Exemplo fictício · comparar períodos equivalentes · CRM + plataforma',
+        resultadosDestaque: 'Aprofundar os conteúdos que esclarecem o funcionamento da consulta.',
+        melhoriasAplicadas:
+          'Revisar a passagem do contato para o agendamento e o registro de origem no CRM.',
+        acoesProximos45:
+          'Testar uma página de dúvidas frequentes e acompanhar conversão em atendimentos realizados.',
+        responsavelPlano: 'Equipe de demonstração',
+        prazoPlano: '2026-12-15',
+      };
+
+      const host = document.querySelector('#demo-stage');
+      const brand = () => logoSVG({ cor: '#f2f3ea', verde: '#ceff66', altura: 30 });
+      let view = 'proposta',
+        revision = 0;
+      const ro = () => !document.querySelector('#demo-edit').checked;
+      function hero(record, alignment = false) {
+        return `<section class="onb-lp-sec onb-lp-hero"><div class="onb-lp-hero-top">${brand()}<span class="onb-pill">${alignment ? 'ALINHAMENTO' : 'ONBOARDING'} · EXEMPLO</span></div><div class="onb-editorial-hero-grid"><div class="onb-editorial-hero-copy"><div class="onb-lp-eyebrow">CLÍNICA EXEMPLO / ENDOCRINOLOGIA</div><h1 class="onb-lp-headline">${alignment ? 'Resultados à vista.<br><em>Próximos passos claros.</em>' : 'Conhecer primeiro.<br><em>Comunicar com direção.</em>'}</h1><p class="onb-lp-subtitle">Pesquisa, escuta, proposta de valor, conteúdo, tráfego e atendimento em uma conversa visual.</p></div>${presentationArtworkHTML(record, 'lp-editorial-art')}</div>${ro() ? '' : coverSettingsHTML(record)}<div class="demo-brief-note">Cliente, respostas e números fictícios. Esta demonstração não contém pesquisa real de mercado ou dados de pacientes.</div></section>`;
+      }
+      async function render() {
+        const current = ++revision;
+        document
+          .querySelectorAll('[data-view]')
+          .forEach((button) =>
+            button.setAttribute('aria-pressed', String(button.dataset.view === view)),
+          );
+        if (view === 'proposta') {
+          host.innerHTML = '<p class="demo-check">Preparando páginas da proposta…</p>';
+          const pages = await renderProposta(p, store.state);
+          if (current !== revision) return;
+          host.innerHTML = `<p class="demo-check">Proposta no modelo anterior. O documento completo é editado no aplicativo.</p><div class="fz-doc">${pages.join('')}</div>`;
+          return;
+        }
+        if (view === 'slides') {
+          const slides = [
+            ...s.slides.filter((sl) =>
+              [
+                'proposta_valor',
+                'voz_cliente',
+                'pautas_conteudo',
+                'trafego_cenarios',
+                'jornada_lead',
+              ].includes(sl.tipo),
+            ),
+            ...a.slides.filter((sl) => sl.tipo === 'resultados_ciclo' || sl.tipo === 'metas'),
+          ];
+          host.innerHTML = `<div class="demo-slides"><p class="demo-check">Lâminas em 1280 × 720. Em telas menores, deslize horizontalmente. <button class="btn btn-sm" id="demo-layout-check">Conferir limites do conteúdo</button><span id="demo-layout-result"></span></p>${slides.map((sl, i) => `<h2>${String(i + 1).padStart(2, '0')} / ${esc(sl.titulo?.replace(/\*/g, '') || sl.tipo)}</h2><div class="demo-slide-scroll"><section class="onb-slide-canvas is-presenting"><div class="onb-slide-top">${brand()}<small>CLÍNICA EXEMPLO · DADOS FICTÍCIOS</small></div><div class="onb-slide-body">${workshopSlideHTML(sl.tipo === 'resultados_ciclo' || sl.tipo === 'metas' ? a : s, sl, false)}</div><div class="onb-slide-foot"><span>Fizgo Digital · Estratégia com direção</span><span>${String(i + 1).padStart(2, '0')}</span></div></section></div>`).join('')}</div>`;
+          host.querySelector('#demo-layout-check').onclick = async () => {
+            await document.fonts.ready;
+            const canvases = [...host.querySelectorAll('.onb-slide-canvas')];
+            const overflow = canvases
+              .map((el, i) =>
+                el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2
+                  ? i + 1
+                  : null,
+              )
+              .filter(Boolean);
+            host.querySelector('#demo-layout-result').textContent = overflow.length
+              ? ` Conferir conteúdo nas lâminas: ${overflow.join(', ')}.`
+              : ' Conteúdo dentro dos limites medidos neste navegador.';
+          };
+          return;
+        }
+        const record = view === 'alinhamento' ? a : s;
+        host.innerHTML = `<div class="onb-lp-shell onb-redesign ${ro() ? 'is-readonly' : ''}"><div class="onb-lp-body">${hero(record, view === 'alinhamento')}${view === 'alinhamento' ? alignmentSectionHTML(a, ro()) : ''}${marketingSectionHTML(record, ro())}${trafficSectionHTML(record, ro())}${leadJourneySectionHTML(record, ro())}</div></div>`;
+        if (!ro()) {
+          bindMarketingWorkshop(host, record, () => {}, render);
+          bindTrafficScenario(host, record, () => {}, render);
+          bindLeadJourney(host, record, () => {});
+          bindCoverSettings(host, record, () => {}, render);
+          if (view === 'alinhamento') bindAlignment(host, a, () => {});
+        }
+      }
+      document.querySelectorAll('[data-view]').forEach(
+        (button) =>
+          (button.onclick = () => {
+            view = button.dataset.view;
+            render().catch(showError);
+          }),
+      );
+      document.querySelector('#demo-edit').onchange = () => render().catch(showError);
+      function showError(error) {
+        host.innerHTML = `<p class="demo-error">Não foi possível preparar a demonstração: ${esc(error.message)}</p>`;
+      }
+      render().catch(showError);
+    </script>
+  </body>
+</html>

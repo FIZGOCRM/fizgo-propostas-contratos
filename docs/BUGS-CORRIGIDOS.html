@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Revisão de bugs · Sistema comercial</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f2f5f5;
+        color: #233c42;
+        font:
+          15px/1.7 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1150px;
+        margin: auto;
+        padding: 48px 24px;
+      }
+      header {
+        padding: 32px;
+        background: #233c42;
+        color: white;
+        border-radius: 14px;
+      }
+      header small {
+        color: #9aefb7;
+        letter-spacing: 0.12em;
+      }
+      h1 {
+        font-size: 36px;
+        line-height: 1.2;
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        font-size: 22px;
+        margin-top: 34px;
+      }
+      .metrics {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+        margin-top: 28px;
+      }
+      .metrics b {
+        font-size: 27px;
+        display: block;
+      }
+      .metrics span {
+        font-size: 12px;
+        opacity: 0.8;
+      }
+      .card {
+        background: white;
+        padding: 24px;
+        border: 1px solid #d3dfdb;
+        border-radius: 12px;
+        margin: 24px 0;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        min-width: 760px;
+      }
+      th {
+        text-align: left;
+        background: #e8efed;
+        padding: 14px;
+      }
+      td {
+        border-bottom: 1px solid #dce5e2;
+        vertical-align: top;
+        padding: 18px 14px;
+      }
+      td:first-child {
+        width: 85px;
+      }
+      td:nth-child(2) {
+        width: 42%;
+      }
+      td small {
+        display: block;
+        color: #66797d;
+        font-size: 11px;
+      }
+      td p {
+        margin: 8px 0 0;
+      }
+      .ok {
+        display: table;
+        background: #e5f5e9;
+        color: #246f3d;
+        padding: 3px 8px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        margin-top: 12px;
+      }
+      a {
+        color: #246f59;
+      }
+      header a {
+        color: #c4f6d7;
+      }
+      li {
+        margin: 8px 0;
+      }
+      footer {
+        font-size: 12px;
+        color: #66797d;
+        margin-top: 32px;
+      }
+      @media (max-width: 650px) {
+        main {
+          padding: 24px 14px;
+        }
+        h1 {
+          font-size: 28px;
+        }
+        header {
+          padding: 24px;
+        }
+        .metrics {
+          gap: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="card">
+        <b>Revisão complementar:</b> foram identificados
+        <a href="REVISAO-ATUAL.html">11 grupos de falhas ainda abertos</a>, incluindo migrações
+        anteriores à v16 e operações assíncronas.
+      </div>
+      <header>
+        <small>REVISÃO DE CÓDIGO · 2026-11-13</small>
+        <h1>Falhas encontradas e corrigidas.</h1>
+        <p>
+          Armazenamento e backup, Formulários públicos e locais, E-mails e Resend, Propostas,
+          contratos e recibos, Onboarding e alinhamento, Personalização, APIs administrativas.
+        </p>
+        <div class="metrics">
+          <div><b>31</b><span>pontos corrigidos</span></div>
+          <div><b>57</b><span>testes Python passaram</span></div>
+          <div><b>11</b><span>arquivos de testes JS passaram</span></div>
+          <div><b>30 / 21</b><span>rotas / abas verificadas em DOM</span></div>
+        </div>
+        <p><a href="../#/painel">Abrir sistema →</a></p>
+      </header>
+      <section class="card">
+        <h2>Validação realizada</h2>
+        <ul>
+          <li><b>Python:</b> 57 testes passaram, sem rede externa</li>
+          <li><b>Javascript:</b> 11 arquivos de testes passaram</li>
+          <li>
+            <b>Estatica:</b> 72 módulos; sem erros nas regras auditadas, importações inválidas ou
+            módulos fora do grafo de uso
+          </li>
+          <li>
+            <b>Dom:</b> 30 rotas e 21 abas passaram; painel de e-mail e fluxo público também
+            exercitados separadamente
+          </li>
+          <li>
+            <b>Dados:</b> Testes com bases temporárias e dados fictícios; cadastros reais
+            preservados
+          </li>
+        </ul>
+        <p>
+          Atualize as páginas abertas para carregar as correções e a proteção contra conflitos de
+          gravação entre abas.
+        </p>
+      </section>
+      <h2>Registro das correções</h2>
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item / prioridade</th>
+              <th>Problema</th>
+              <th>Correção</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>B01</b><small>Alta</small></td>
+              <td>
+                <strong>Dados</strong>
+                <p>
+                  Falha de leitura do IndexedDB era tratada como banco vazio e podia iniciar uma
+                  gravação com os padrões.
+                </p>
+              </td>
+              <td>
+                Leitura com erro interrompe a abertura, preserva a base e apresenta a opção de
+                tentar novamente.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B02</b><small>Alta</small></td>
+              <td>
+                <strong>Dados</strong>
+                <p>Falhas e abortos de gravação podiam mostrar Tudo salvo.</p>
+              </td>
+              <td>
+                Confirmação depende da conclusão da transação; erros mantêm as alterações pendentes,
+                exibem aviso e impedem confirmação falsa.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B03</b><small>Alta</small></td>
+              <td>
+                <strong>Dados</strong>
+                <p>Duas abas podiam sobrescrever alterações uma da outra.</p>
+              </td>
+              <td>
+                Revisão da base conferida na mesma transação de gravação. Conflitos bloqueiam a
+                sobrescrita e orientam exportar o rascunho e recarregar.<span class="ok"
+                  >Corrigido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>B04</b><small>Alta</small></td>
+              <td>
+                <strong>Backup</strong>
+                <p>
+                  Importações com listas inválidas, registros repetidos, chaves de protótipo ou
+                  números não finitos podiam quebrar o app.
+                </p>
+              </td>
+              <td>
+                Validação anterior à substituição e preenchimento seguro de chaves ausentes;
+                importação recusada preserva o estado aberto.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B05</b><small>Alta</small></td>
+              <td>
+                <strong>Backup</strong>
+                <p>Restaurar um backup antigo não aplicava as migrações imediatamente.</p>
+              </td>
+              <td>
+                Importações passam pelas mesmas migrações da abertura, preservando textos históricos
+                de contratos assinados.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B06</b><small>Média</small></td>
+              <td>
+                <strong>Backup</strong>
+                <p>
+                  Configurações mantinha referências ao estado anterior após importar, e um
+                  salvamento agendado podia competir com a restauração.
+                </p>
+              </td>
+              <td>
+                A tela é recriada após a importação e gravações antigas são canceladas ou
+                descartadas.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B07</b><small>Média</small></td>
+              <td>
+                <strong>Formulário</strong>
+                <p>
+                  Pular um bloco opcional de campos ou proprietários enviava uma string que o
+                  servidor recusava.
+                </p>
+              </td>
+              <td>
+                Blocos vazios são normalizados e podem ser ignorados quando opcionais.<span
+                  class="ok"
+                  >Corrigido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>B08</b><small>Média</small></td>
+              <td>
+                <strong>Formulário</strong>
+                <p>
+                  Um bloco obrigatório com campos individuais opcionais podia chegar vazio ao
+                  servidor.
+                </p>
+              </td>
+              <td>
+                O bloco obrigatório exige conteúdo em pelo menos um campo conhecido, com validação
+                no navegador e no servidor.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B09</b><small>Média</small></td>
+              <td>
+                <strong>Formulário</strong>
+                <p>
+                  Condições podiam formar ciclos ou revelar descendentes de uma pergunta
+                  desabilitada.
+                </p>
+              </td>
+              <td>
+                Visibilidade considera os ancestrais; ciclos e configurações inválidas são
+                recusados. Remover uma pergunta remove seus descendentes condicionais.<span
+                  class="ok"
+                  >Corrigido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>B10</b><small>Média</small></td>
+              <td>
+                <strong>Formulário</strong>
+                <p>
+                  Espaços no valor de uma escolha podiam fazer o servidor ignorar uma pergunta
+                  condicional obrigatória.
+                </p>
+              </td>
+              <td>
+                Valores são normalizados antes de resolver a visibilidade; tipos de obrigatoriedade
+                e ativação também são conferidos.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B11</b><small>Média</small></td>
+              <td>
+                <strong>Sincronização</strong>
+                <p>
+                  Respostas condicionais removidas pelo servidor continuavam na cópia local da
+                  equipe.
+                </p>
+              </td>
+              <td>
+                A sincronização substitui as respostas da versão pública e preserva apenas os
+                espaços internos reservados.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B12</b><small>Média</small></td>
+              <td>
+                <strong>Formulário</strong>
+                <p>
+                  Uma requisição sem resposta podia bloquear a conclusão; uma confirmação perdida
+                  podia prender o cliente no erro de formulário já enviado.
+                </p>
+              </td>
+              <td>
+                Requisições têm prazo e a falha final consulta se a conclusão já foi gravada antes
+                de mostrar erro.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B13</b><small>Alta</small></td>
+              <td>
+                <strong>E-mails</strong>
+                <p>
+                  Etapas desativadas ocupavam as primeiras posições da busca e impediam o
+                  processamento de mensagens válidas.
+                </p>
+              </td>
+              <td>
+                Seleção da fila considera as etapas ativas e mantém as demais pausadas.<span
+                  class="ok"
+                  >Corrigido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>B14</b><small>Alta</small></td>
+              <td>
+                <strong>E-mails</strong>
+                <p>Mensagens de teste não processadas podiam bloquear o envio normal.</p>
+              </td>
+              <td>
+                O processamento normal exclui testes; testes continuam restritos à ação explícita de
+                teste ou retomada.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B15</b><small>Alta</small></td>
+              <td>
+                <strong>E-mails</strong>
+                <p>
+                  Pausar durante um lote não interrompia as próximas mensagens; uma leitura antiga
+                  podia sobrescrever um cancelamento.
+                </p>
+              </td>
+              <td>
+                Configuração conferida entre mensagens e transições condicionadas ao estado atual da
+                fila.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B16</b><small>Média</small></td>
+              <td>
+                <strong>E-mails</strong>
+                <p>
+                  Um arquivo de configuração válido em JSON, mas com estrutura quebrada, podia
+                  impedir a conclusão do formulário.
+                </p>
+              </td>
+              <td>
+                Configurações inválidas retornam padrões inativos e um aviso de revisão; o cadastro
+                continua sendo registrado.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B17</b><small>Crítica</small></td>
+              <td>
+                <strong>APIs</strong>
+                <p>
+                  O proxy do Autentique podia ser acessado por um host público e usar a credencial
+                  do servidor.
+                </p>
+              </td>
+              <td>
+                Operações administrativas exigem acesso local e gravações conferem a origem; testes
+                asseguram bloqueio antes de qualquer chamada externa.<span class="ok"
+                  >Corrigido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>B18</b><small>Alta</small></td>
+              <td>
+                <strong>APIs</strong>
+                <p>
+                  Downloads e chamadas de API podiam seguir redirecionamentos não previstos; URLs
+                  malformadas ou tamanhos inválidos podiam derrubar a requisição.
+                </p>
+              </td>
+              <td>
+                API de assinatura não segue redirecionamentos; downloads conferem HTTPS, domínio,
+                credenciais na URL e porta. Tamanhos inválidos retornam erro.<span class="ok"
+                  >Corrigido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>B19</b><small>Alta</small></td>
+              <td>
+                <strong>Interface</strong>
+                <p>
+                  Mensagens e atributos de imagens podiam interpretar HTML de nomes, respostas
+                  externas ou arquivos importados; links de vídeo aceitavam protocolos executáveis.
+                </p>
+              </td>
+              <td>
+                Avisos usam texto, atributos de imagens são escapados e o vídeo aceita apenas URLs
+                HTTP/HTTPS sem credenciais.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B20</b><small>Alta</small></td>
+              <td>
+                <strong>Valores</strong>
+                <p>O valor 1e3 era interpretado como 13 pelo parser monetário.</p>
+              </td>
+              <td>
+                Notação numérica válida é lida antes da normalização monetária brasileira.<span
+                  class="ok"
+                  >Corrigido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>B21</b><small>Média</small></td>
+              <td>
+                <strong>Datas</strong>
+                <p>
+                  Somar um mês a 31 de janeiro podia avançar para março, e datas impossíveis eram
+                  normalizadas como válidas.
+                </p>
+              </td>
+              <td>
+                Soma de meses usa o último dia válido do mês de destino e a leitura confere os
+                componentes da data.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B22</b><small>Alta</small></td>
+              <td>
+                <strong>Pagamento</strong>
+                <p>
+                  Pagamento à vista podia exibir investimento inicial de apenas metade; entrada zero
+                  era substituída por 50%; valores únicos desativados mantinham parcelas.
+                </p>
+              </td>
+              <td>
+                Cálculo considera a modalidade, aceita zero e zera componentes desativados.<span
+                  class="ok"
+                  >Corrigido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>B23</b><small>Alta</small></td>
+              <td>
+                <strong>Pagamento</strong>
+                <p>
+                  Divisões de parcelas podiam perder centavos e parcelas manuais podiam divergir do
+                  total do pacote.
+                </p>
+              </td>
+              <td>
+                Última parcela ajusta os centavos e é informada nos documentos. Valores manuais
+                incompatíveis impedem gerar ou enviar um novo contrato até revisão.<span class="ok"
+                  >Corrigido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>B24</b><small>Alta</small></td>
+              <td>
+                <strong>Projeção</strong>
+                <p>
+                  Uma conversão de zero ou um dado desconhecido na reunião era substituído por uma
+                  premissa positiva na proposta.
+                </p>
+              </td>
+              <td>
+                Zero e campos desconhecidos são preservados; simulações incompletas permanecem sem
+                resultado válido.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B25</b><small>Média</small></td>
+              <td>
+                <strong>Onboarding</strong>
+                <p>
+                  Apresentação criada pela proposta podia perder o cliente; uma sessão sem cliente
+                  podia herdar um contrato sem vínculo.
+                </p>
+              </td>
+              <td>
+                Cliente e contrato são resolvidos a partir da proposta antes de montar a sessão, sem
+                associação automática de registros órfãos.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B26</b><small>Média</small></td>
+              <td>
+                <strong>Contratos</strong>
+                <p>Repetir a geração de contrato de uma proposta podia criar uma segunda cópia.</p>
+              </td>
+              <td>
+                Geração reutiliza o contrato já vinculado e valida proposta, opção e modelo antes de
+                criar outro registro.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B27</b><small>Média</small></td>
+              <td>
+                <strong>Personalização</strong>
+                <p>
+                  Um perfil parcial podia remover listas padrão e quebrar áreas da apresentação.
+                </p>
+              </td>
+              <td>
+                Configurações importadas recebem os campos padrão ausentes e os modelos são
+                validados antes da aplicação.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B28</b><small>Média</small></td>
+              <td>
+                <strong>Onboarding</strong>
+                <p>
+                  Apagar uma meta podia fazer o texto antigo reaparecer ao abrir a sessão ou o
+                  relatório.
+                </p>
+              </td>
+              <td>
+                Compatibilidade com campos antigos diferencia campo ausente de texto
+                intencionalmente vazio.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B29</b><small>Média</small></td>
+              <td>
+                <strong>Integração</strong>
+                <p>
+                  Trocar rapidamente a aba do Autentique podia acessar elementos removidos;
+                  respostas incompletas viravam erros técnicos pouco claros.
+                </p>
+              </td>
+              <td>
+                Eventos são ligados antes da consulta assíncrona, respostas são validadas e chamadas
+                têm prazo.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B30</b><small>Média</small></td>
+              <td>
+                <strong>Servidor</strong>
+                <p>
+                  Falha de acesso à pasta privada podia encerrar a inicialização ou interromper a
+                  resposta sem aviso útil.
+                </p>
+              </td>
+              <td>
+                API retorna erro temporário sem detalhes privados e o servidor continua disponível
+                para acesso e recuperação.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>B31</b><small>Baixa</small></td>
+              <td>
+                <strong>Interface</strong>
+                <p>
+                  Alguns ícones usados nas etapas não existiam e o fallback produzia um SVG vazio.
+                </p>
+              </td>
+              <td>
+                Ícones das etapas foram incluídos; nomes desconhecidos permitem o fallback do
+                componente.<span class="ok">Corrigido</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <section class="card">
+        <h2>Validações pendentes e limites</h2>
+        <ul>
+          <li>
+            Inspeção visual e PDFs no navegador pendentes: o host de acesso ao navegador está
+            indisponível.
+          </li>
+          <li>
+            Os testes de DOM usam medidas e select.value simulados; não verificam layout ou
+            paginação real.
+          </li>
+          <li>
+            Resend e Autentique foram testados com transporte simulado, sem enviar e-mails ou criar
+            documentos reais.
+          </li>
+          <li>
+            A proteção entre abas exige que as abas carreguem esta versão; atualizar as páginas
+            abertas é necessário.
+          </li>
+          <li>
+            A revisão cobre os caminhos listados e não comprova ausência de toda falha possível.
+          </li>
+        </ul>
+      </section>
+      <footer>
+        Relatório técnico: <a href="revisao-bugs.json">dados da revisão</a> ·
+        <a href="auditoria-codigo.json">auditoria estática e verificações</a>
+      </footer>
+    </main>
+  </body>
+</html>

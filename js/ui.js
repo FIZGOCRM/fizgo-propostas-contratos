@@ -1,8 +1,14 @@
 // Componentes de interface reutilizáveis: modal, confirmação, binding de formulários, chips.
-import { esc, getPath, setPath, num, slug } from './util.js';
+import { esc, getPath, setPath, num, slug, toast } from './util.js';
 import { ICON } from './icons.js';
 
-export function modal({ title, body = '', footer = '', size = '', onMount, onClose } = {}) {
+export { toast };
+
+export function modal(arg1 = {}, bodyArg = '', footerArg = '', sizeArg = '') {
+  const opts = typeof arg1 === 'string'
+    ? { title: arg1, body: bodyArg, footer: footerArg, size: sizeArg || 'lg' }
+    : arg1;
+  const { title = '', body = '', footer = '', size = '', onMount, onClose } = opts;
   const root = document.getElementById('modal-root');
   const bg = document.createElement('div');
   bg.className = 'modal-bg';

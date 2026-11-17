@@ -15,6 +15,8 @@ video-explicativo/out/
 
 # Variáveis de ambiente com dados sensíveis
 .env
+.env.*
+!.env.example
 
 # Sistema operacional
 .DS_Store
@@ -29,3 +31,5 @@ Thumbs.db
 *.log
 __pycache__/
 *.py[cod]
+
+.private/

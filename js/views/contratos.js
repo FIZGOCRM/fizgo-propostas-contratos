@@ -2,10 +2,10 @@
 // KPIs dedicados, filtros avançados e assistentes especializados de emissão rápida.
 import { store } from '../store.js';
 import { ICON } from '../icons.js';
-import { esc, fmtDate, brlShort, addMonths, diffDays, today, waLink, toast } from '../util.js';
+import { esc, fmtDate, brlShort, addDays, addMonths, diffDays, today, waLink, toast, fileToDataURL, num } from '../util.js';
 import { statusChip, confirmDialog, modal } from '../ui.js';
 import { calcOpcao } from '../calc.js';
-import { criarContratoDireto, gerarContrato, gerarContratoColaborador, mensagemContrato } from '../flow.js';
+import { aplicarCondicoes, criarContratoDireto, criarContratoPacoteEvento, criarContratoUploadOuLivre, gerarContrato, gerarContratoColaborador, mensagemContrato, novoOnboarding } from '../flow.js';
 
 const FILTROS_STATUS = ['Todos', 'Rascunho', 'Enviado', 'Assinado', 'Encerrado'];
 
@@ -28,11 +28,17 @@ export function render(main) {
     <div class="top">
       <div>
         <h1>Contratos Jurídicos</h1>
-        <p>Documentos com validade jurídica, gestão de vigência, controle de multas e assinatura digital.</p>
+        <p>Minutas personalizáveis, controle de vigência e assinatura eletrônica para clientes e equipe.</p>
       </div>
       <div class="actions">
         <button class="btn btn-go" id="btn-wiz-ct">
           ${ICON.plus} Novo Contrato
+        </button>
+        <button class="btn btn-dark" id="btn-evento-ct" title="Emitir contrato de prestação única ou pacote fechado até a data do evento (ex.: Festa Queijos e Vinhos - Rotary Clube)">
+          🎉 Pacote Fechado / Evento
+        </button>
+        <button class="btn" id="btn-upload-ct" title="Subir qualquer contrato em PDF/imagem ou colar texto personalizado">
+          ${ICON.upload} Subir Qualquer Contrato
         </button>
         <a class="btn" href="#/propostas">${ICON.file} Ir para Propostas</a>
       </div>
@@ -111,6 +117,8 @@ export function render(main) {
     if (abaAtiva === 'clientes') {
       sel.innerHTML = `
         <option value="todos">📑 Todos os modelos de clientes</option>
+        <option value="pacote_evento">🎉 Pacote Fechado por Evento / Prestação Única</option>
+        <option value="contrato_livre">📤 Contrato Personalizado / Subido</option>
         <option value="recorrente">📑 Marketing Recorrente (Lake / Lake Plus)</option>
         <option value="contrato_trafego">🎯 Gestão de Tráfego Pago & Performance</option>
         <option value="contrato_growth_v4">🚀 Assessoria Growth (Nacional)</option>
@@ -124,6 +132,7 @@ export function render(main) {
         <option value="todos">🤝 Todos os contratos de prestadores</option>
         <option value="colaborador_mei">🤝 Prestador de Serviços (MEI com SLAs)</option>
         <option value="sublocacao_ia">💻 Cessão Coworking & Comodato de IA</option>
+        <option value="contrato_livre">📤 Contrato Personalizado / Subido</option>
       `;
     }
     sel.value = filtroModelo;
@@ -241,7 +250,7 @@ export function render(main) {
         <div class="kpi-card">
           <span class="kpi-label">${ICON.sign} Prestadores com Contrato Ativo</span>
           <div class="kpi-val">${assinados.length}</div>
-          <span class="kpi-sub">com blindagem CLT e SLAs</span>
+          <span class="kpi-sub">com regime e entregas documentados</span>
         </div>
         <div class="kpi-card">
           <span class="kpi-label">${ICON.send} Em Assinatura</span>
@@ -321,33 +330,48 @@ export function render(main) {
       const k = ct.contratante || {};
 
       if (abaAtiva === 'clientes') {
-        let modeloBadge = ct.opcao.nome;
-        if (ct.modeloId === 'contrato_trafego') modeloBadge = `<span class="doc-badge-pill info">Tráfego Puro</span> ${modeloBadge}`;
+        let modeloBadge = esc(ct.opcao.nome);
+        if (ct.modeloId === 'pacote_evento' || ct.params?.nomeEvento) {
+          modeloBadge = `<span class="doc-badge-pill warn">🎉 Pacote Evento</span> ${modeloBadge}`;
+        } else if (ct.modeloId === 'contrato_livre') {
+          modeloBadge = `<span class="doc-badge-pill info">📤 Personalizado</span> ${modeloBadge}`;
+        } else if (ct.modeloId === 'contrato_trafego') modeloBadge = `<span class="doc-badge-pill info">Tráfego Puro</span> ${modeloBadge}`;
         else if (ct.modeloId === 'contrato_growth_v4') modeloBadge = `<span class="doc-badge-pill ok">Growth</span> ${modeloBadge}`;
         else if (ct.modeloId === 'contrato_audiovisual') modeloBadge = `<span class="doc-badge-pill warn">Audiovisual</span> ${modeloBadge}`;
         else if (ct.modeloId === 'contrato_design_full') modeloBadge = `<span class="doc-badge-pill info">Design Full</span> ${modeloBadge}`;
+        if (ct.arquivoExterno) modeloBadge += ` <span class="doc-badge-pill ok">📎 Arquivo Subido</span>`;
+
+        const isEvento = ct.modeloId === 'pacote_evento' || Boolean(ct.params?.dataEvento);
+        const trTxt = isEvento
+          ? `<div class="cell-sub" style="color:var(--amber);font-weight:700">Rompimento: ${ct.params?.taxaRompimentoTipo === 'fixo' ? brlShort(ct.params?.taxaRompimentoValor) : `${ct.params?.taxaRompimentoValor || 50}% do pacote`}</div>`
+          : '';
 
         return `<tr>
           <td>
             <a class="cell-main mono" style="text-decoration:none" href="#/contrato/${ct.id}">${esc(ct.numero)}</a>
-            <div class="cell-sub">${ct.propostaNumero ? `de proposta ${esc(ct.propostaNumero)}` : 'emissão direta'}</div>
+            <div class="cell-sub">${ct.propostaNumero ? `de proposta ${esc(ct.propostaNumero)}` : (ct.arquivoExterno ? 'contrato subido' : (isEvento ? 'pacote fechado / evento' : 'emissão direta'))}</div>
           </td>
           <td>
             <div class="cell-main">${esc(k.nomeFantasia || k.nome || '—')}</div>
             <div class="cell-sub">${esc([k.cidade, k.uf].filter(Boolean).join('/') || '—')}</div>
           </td>
-          <td class="small">${modeloBadge}</td>
+          <td class="small">${modeloBadge}${trTxt}</td>
           <td class="r mono">
-            <b style="font-size:14px">${c.temMensal ? `${brlShort(ct.mensalidadeVigente || c.final)}<span class="small muted">/mês</span>` : brlShort(c.unicoTotal)}</b>
+            <b style="font-size:14px">${c.temMensal ? `${brlShort(ct.mensalidadeVigente || c.final)}<span class="small muted">/mês</span>` : `${brlShort(c.unicoTotal)}<span class="small muted"> (pacote)</span>`}</b>
+            ${!c.temMensal && c.formaUnico === 'parcelado_mensal' && c.parcelasUnico > 1 ? `<div class="cell-sub">${c.parcelasUnico}x de ${brlShort(c.valorParcelaUnico)}/mês</div>` : ''}
+            ${c.temComissao ? `<div class="cell-sub" style="color:#0284C7;font-weight:700">+ ${c.comissaoPct}% ganhos${c.comissaoGatilho > 0 ? ` (> ${brlShort(c.comissaoGatilho)})` : ''}</div>` : ''}
           </td>
           <td class="small">
-            ${fmtDate(ct.dataInicio)}${c.temMensal && ct.params.prazoMeses ? ` → ${fmtDate(addMonths(ct.dataInicio, ct.params.prazoMeses))}` : ''}
+            ${isEvento && ct.params?.dataEvento
+              ? `<div><b>Até ${fmtDate(ct.params.dataEvento)}</b></div><div class="cell-sub">Evento / Pacote</div>`
+              : `${fmtDate(ct.dataInicio)}${c.temMensal && ct.params.prazoMeses ? ` → ${fmtDate(addMonths(ct.dataInicio, ct.params.prazoMeses))}` : ''}`}
           </td>
           <td>
             ${statusChip(ct.status)}
             ${ct.status === 'Assinado' && c.kickoff && !ct.kickoffPago ? ' <span class="chip s-expirada">kickoff pendente</span>' : ''}
           </td>
           <td class="acts">
+            <button class="btn btn-sm" data-onb="${ct.id}" title="Abrir ou iniciar Onboarding / Alinhamento deste cliente">🚀 Onboarding</button>
             ${k.whatsapp ? `<button class="btn btn-sm" style="color:#0E9A52" data-wa="${ct.id}" title="Enviar mensagem com contrato no WhatsApp">${ICON.whatsapp} WhatsApp</button>` : ''}
             <a class="btn btn-sm btn-dark" href="#/contrato/${ct.id}">${ICON.pen} Abrir</a>
             <button class="btn btn-sm btn-danger" data-del="${ct.id}" title="Excluir contrato">${ICON.trash} Excluir</button>
@@ -453,10 +477,27 @@ export function render(main) {
     }
   });
 
+  main.querySelector('#btn-evento-ct')?.addEventListener('click', () => {
+    abrirModalSubirQualquerContrato(draw, 'evento');
+  });
+
+  main.querySelector('#btn-upload-ct')?.addEventListener('click', () => {
+    abrirModalSubirQualquerContrato(draw, 'upload');
+  });
+
   // Cliques na tabela
   main.addEventListener('click', async (e) => {
     const t = e.target.closest('button');
     if (!t) return;
+    if (t.dataset.onb) {
+      const ct = store.find('contratos', t.dataset.onb);
+      if (ct) {
+        let onb = (store.state.onboardings || []).find((o) => o.contratoId === ct.id || (ct.clienteId && o.clienteId === ct.clienteId));
+        if (!onb) onb = novoOnboarding({ clienteId: ct.clienteId, contratoId: ct.id, tipo: 'onboarding' });
+        location.hash = `#/onboarding/${onb.id}`;
+      }
+      return;
+    }
     if (t.dataset.del) {
       if (!(await confirmDialog('Excluir este contrato permanentemente?', { ok: 'Excluir', danger: true }))) return;
       const ct = store.find('contratos', t.dataset.del);
@@ -546,6 +587,24 @@ function abrirAssistenteContratoCliente(onDone) {
           <div class="pkg-desc">Criação contínua de peças visuais, banners, criativos e artes para o fluxo diário sem limites.</div>
           <div class="pkg-price">R$ 2.990/mês</div>
         </div>
+
+        <!-- 7. Pacote Fechado por Evento / Prestação Única (Ex.: Rotary Clube - Festa Queijos e Vinhos) -->
+        <div class="wiz-pkg-card" data-origem="pacote_evento" style="border-color:var(--teal2)">
+          <span class="pkg-badge">Pacote Fechado / Evento</span>
+          <div class="pkg-ico">🎉</div>
+          <div class="pkg-title">Prestação Única / Pacote até Data do Evento</div>
+          <div class="pkg-desc">Ideal para eventos (ex.: Festa Queijos e Vinhos - Rotary Clube) ou pacotes com prazo até a data do evento e taxa de rompimento específica.</div>
+          <div class="pkg-price">Pacote Fechado + Taxa de Rompimento</div>
+        </div>
+
+        <!-- 8. Subir Qualquer Contrato (PDF Pronto ou Texto Livre) -->
+        <div class="wiz-pkg-card" data-origem="subir_qualquer">
+          <span class="pkg-badge">Universal</span>
+          <div class="pkg-ico">📤</div>
+          <div class="pkg-title">Subir Qualquer Contrato (PDF / Texto Livre)</div>
+          <div class="pkg-desc">Suba um PDF já pronto do seu computador ou cole qualquer minuta personalizada com suporte a assinatura digital.</div>
+          <div class="pkg-price">Qualquer Contrato</div>
+        </div>
       </div>
 
       <!-- Seção Dinâmica de Seleção -->
@@ -566,10 +625,93 @@ function abrirAssistenteContratoCliente(onDone) {
   });
 
   const root = m.el;
-  let tipoOrigem = propostasProntas.length ? 'proposta' : 'so_trafego';
+  let tipoOrigem = propostasProntas.length ? 'proposta' : 'pacote_evento';
 
   const renderDetalhes = () => {
     const det = root.querySelector('#wiz-origem-detalhe');
+    if (tipoOrigem === 'subir_qualquer') {
+      det.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div>
+            <b style="color:var(--teal)">Deseja subir um arquivo PDF/imagem pronto ou colar um texto de contrato personalizado?</b>
+            <p class="small muted" style="margin:4px 0 0">Clique no botão ao lado para abrir o importador universal de contratos.</p>
+          </div>
+          <button class="btn btn-dark" id="btn-go-importador">${ICON.upload} Abrir Importador de Contrato</button>
+        </div>
+      `;
+      det.querySelector('#btn-go-importador')?.addEventListener('click', () => {
+        m.close();
+        abrirModalSubirQualquerContrato(onDone, 'upload');
+      });
+      return;
+    }
+    if (tipoOrigem === 'pacote_evento') {
+      const rotaryCli = st.clientes.find((c) => /rotary/i.test(c.nome || '') || /rotary/i.test(c.nomeFantasia || ''));
+      det.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
+          <b style="color:var(--teal)">🎉 Configuração do Pacote Fechado / Evento (com Taxa de Rompimento Específica)</b>
+          <button type="button" class="btn btn-sm" id="btn-preset-rotary" style="background:var(--green-soft);border-color:var(--green-d);color:var(--teal3)">
+            🍷 Preencher exemplo: Festa Queijos e Vinhos (Rotary Clube)
+          </button>
+        </div>
+        <div class="fgrid">
+          <div class="field c6">
+            <label>Cliente Contratante (ou selecione abaixo)</label>
+            <select class="in" id="wiz-ev-cli">
+              <option value="">-- Digitar novo contratante ao lado --</option>
+              ${st.clientes.map((c) => `<option value="${c.id}" ${rotaryCli?.id === c.id ? 'selected' : ''}>${esc(c.nomeFantasia || c.nome)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field c6">
+            <label>Ou digite o Nome do Contratante (se novo)</label>
+            <input class="in" id="wiz-ev-nome-cli" placeholder="Ex.: Rotary Clube de Três Lagoas" value="${rotaryCli ? '' : 'Rotary Clube'}">
+          </div>
+          <div class="field c5">
+            <label>Nome do Evento / Projeto (Pacote Fechado)</label>
+            <input class="in" id="wiz-ev-nome" value="Festa Queijos e Vinhos — Rotary Clube">
+          </div>
+          <div class="field c3">
+            <label>Data do Evento / Limite</label>
+            <input class="in" type="date" id="wiz-ev-data" value="${addDays(today(), 45)}">
+          </div>
+          <div class="field c4">
+            <label>Valor Total do Pacote (R$)</label>
+            <div class="money"><input class="in" type="number" step="0.01" id="wiz-ev-valor" value="2500"></div>
+          </div>
+          <div class="field c4">
+            <label>Tipo de Taxa de Rompimento</label>
+            <select class="in" id="wiz-ev-tr-tipo">
+              <option value="pct">Percentual (%) sobre o pacote fechado</option>
+              <option value="fixo">Valor Fixo em R$ (multa fixa)</option>
+            </select>
+          </div>
+          <div class="field c4">
+            <label>Valor / % da Taxa de Rompimento</label>
+            <input class="in" type="number" step="0.01" id="wiz-ev-tr-val" value="50" title="Ex.: 50 para 50% do pacote ou 1500 para R$ 1.500,00">
+          </div>
+          <div class="field c4">
+            <label>Entrada na Assinatura (%)</label>
+            <input class="in" type="number" step="1" id="wiz-ev-entrada" value="50">
+          </div>
+          <div class="field c12">
+            <label>Entregas inclusas no Pacote Fechado (1 por linha)</label>
+            <textarea class="in" rows="2" id="wiz-ev-entregas">Identidade Visual da Campanha & Criativos de Divulgação (Festa Queijos e Vinhos)
+Produção de Vídeos / Reels Promocionais & Gestão de Tráfego Pago até a Data do Evento</textarea>
+          </div>
+        </div>
+      `;
+      det.querySelector('#btn-preset-rotary')?.addEventListener('click', () => {
+        if (rotaryCli) det.querySelector('#wiz-ev-cli').value = rotaryCli.id;
+        det.querySelector('#wiz-ev-nome-cli').value = 'Rotary Clube';
+        det.querySelector('#wiz-ev-nome').value = 'Festa Queijos e Vinhos — Rotary Clube';
+        det.querySelector('#wiz-ev-valor').value = '2500';
+        det.querySelector('#wiz-ev-tr-tipo').value = 'pct';
+        det.querySelector('#wiz-ev-tr-val').value = '50';
+        det.querySelector('#wiz-ev-entrada').value = '50';
+        toast('Dados da Festa Queijos e Vinhos (Rotary Clube) preenchidos!');
+      });
+      return;
+    }
     if (tipoOrigem === 'proposta') {
       det.innerHTML = `
         <label class="lbl" style="display:block;margin-bottom:6px">Selecione a proposta aprovada:</label>
@@ -619,7 +761,33 @@ function abrirAssistenteContratoCliente(onDone) {
 
   root.querySelector('#wiz-ct-finish').addEventListener('click', () => {
     let ct = null;
-    if (tipoOrigem === 'proposta') {
+    if (tipoOrigem === 'subir_qualquer') {
+      m.close();
+      abrirModalSubirQualquerContrato(onDone, 'upload');
+      return;
+    }
+    if (tipoOrigem === 'pacote_evento') {
+      const clienteId = root.querySelector('#wiz-ev-cli')?.value || '';
+      const nomeContratante = root.querySelector('#wiz-ev-nome-cli')?.value.trim() || 'Rotary Clube';
+      const nomeEvento = root.querySelector('#wiz-ev-nome')?.value.trim() || 'Festa Queijos e Vinhos';
+      const dataEvento = root.querySelector('#wiz-ev-data')?.value || addDays(today(), 45);
+      const valorPacote = num(root.querySelector('#wiz-ev-valor')?.value || 2500);
+      const taxaRompimentoTipo = root.querySelector('#wiz-ev-tr-tipo')?.value || 'pct';
+      const taxaRompimentoValor = num(root.querySelector('#wiz-ev-tr-val')?.value || 50);
+      const entradaPct = num(root.querySelector('#wiz-ev-entrada')?.value || 50);
+      const entregaveisTexto = root.querySelector('#wiz-ev-entregas')?.value || '';
+      ct = criarContratoPacoteEvento({
+        clienteId,
+        nomeContratante,
+        nomeEvento,
+        dataEvento,
+        valorPacote,
+        entradaPct,
+        taxaRompimentoTipo,
+        taxaRompimentoValor,
+        entregaveisTexto,
+      });
+    } else if (tipoOrigem === 'proposta') {
       const sel = root.querySelector('#wiz-sel-prop');
       if (!sel || !sel.value) return toast('Selecione uma proposta aprovada.', 'warn');
       const p = store.find('propostas', sel.value);
@@ -662,6 +830,334 @@ function abrirAssistenteContratoCliente(onDone) {
 }
 
 // -------------------------------------------------------------
+// Modal Universal: Subir Qualquer Contrato (PDF / Texto Livre) ou Pacote Fechado por Evento
+// -------------------------------------------------------------
+export function abrirModalSubirQualquerContrato(onDone, modoInicial = 'evento') {
+  const st = store.state;
+  const rotaryCli = st.clientes.find((c) => /rotary/i.test(c.nome || '') || /rotary/i.test(c.nomeFantasia || ''));
+  let modo = modoInicial; // 'evento' | 'upload' | 'texto'
+  let arquivoSubido = null;
+
+  const modalBody = `
+    <div class="wiz-container">
+      <div class="seg" id="seg-up-modo" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
+        <button type="button" data-m="evento" class="${modo === 'evento' ? 'on' : ''}">🎉 Pacote Fechado / Evento</button>
+        <button type="button" data-m="upload" class="${modo === 'upload' ? 'on' : ''}">📎 Subir Arquivo PDF / Imagem</button>
+        <button type="button" data-m="texto" class="${modo === 'texto' ? 'on' : ''}">✍️ Colar Qualquer Minuta (Texto)</button>
+      </div>
+
+      <div id="up-body-area"></div>
+    </div>
+  `;
+
+  const m = modal({
+    title: 'Emitir Pacote por Evento ou Subir Qualquer Contrato',
+    size: 'lg',
+    body: modalBody,
+    footer: `
+      <button class="btn" data-close>Cancelar</button>
+      <button class="btn btn-go" id="btn-salvar-qualquer-ct" style="padding:10px 20px;font-size:15px">
+        ${ICON.check} Criar e Abrir Contrato
+      </button>
+    `,
+  });
+
+  const root = m.el;
+  const bodyArea = root.querySelector('#up-body-area');
+
+  const drawModo = () => {
+    root.querySelectorAll('#seg-up-modo button').forEach((b) => b.classList.toggle('on', b.dataset.m === modo));
+    if (modo === 'evento') {
+      bodyArea.innerHTML = `
+        <div class="note info" style="margin-bottom:14px">
+          ${ICON.sparkle}
+          <div>
+            <b>Contrato de Prestação Única / Pacote Fechado até a Data do Evento</b><br>
+            Possui cláusula de vigência até a data do evento (sem renovação mensal) e <b>taxa de rompimento de contrato específica</b> (em % sobre o pacote ou valor fixo em R$).
+          </div>
+        </div>
+        <div class="fgrid">
+          <div class="field c6">
+            <label>Selecionar Cliente Cadastrado</label>
+            <select class="in" id="ev-cli">
+              <option value="">-- Ou digite um novo ao lado --</option>
+              ${st.clientes.map((c) => `<option value="${c.id}" ${rotaryCli?.id === c.id ? 'selected' : ''}>${esc(c.nomeFantasia || c.nome)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field c6">
+            <label>Nome do Contratante (se ainda não cadastrado)</label>
+            <input class="in" id="ev-nome-cli" placeholder="Ex.: Rotary Clube" value="${rotaryCli ? '' : 'Rotary Clube'}">
+          </div>
+          <div class="field c6">
+            <label>Nome do Evento / Pacote Fechado</label>
+            <input class="in" id="ev-nome" value="Festa Queijos e Vinhos — Rotary Clube">
+          </div>
+          <div class="field c3">
+            <label>Data do Evento / Entrega</label>
+            <input class="in" type="date" id="ev-data" value="${addDays(today(), 45)}">
+          </div>
+          <div class="field c3">
+            <label>Valor do Pacote Fechado</label>
+            <div class="money"><input class="in" type="number" step="0.01" id="ev-valor" value="2500"></div>
+          </div>
+          <div class="field c4">
+            <label>Tipo de Taxa de Rompimento</label>
+            <select class="in" id="ev-tr-tipo">
+              <option value="pct">Percentual (%) sobre o valor do pacote</option>
+              <option value="fixo">Valor Fixo em R$ (multa de rompimento)</option>
+            </select>
+          </div>
+          <div class="field c4">
+            <label>Valor / % da Taxa de Rompimento</label>
+            <input class="in" type="number" step="0.01" id="ev-tr-val" value="50">
+          </div>
+          <div class="field c4">
+            <label>Dividir Valor Fechado em Quantos Meses?</label>
+            <input class="in" type="number" step="1" min="1" max="36" id="ev-parcelas" value="3" title="Ex.: 3 para dividir o pacote fechado em 3 parcelas mensais">
+          </div>
+          <div class="field c4">
+            <label>📈 % sobre Ganhos / Arrecadação (Opcional)</label>
+            <div class="in-group"><input class="in" type="number" step="0.1" min="0" max="100" id="ev-com-pct" value="10" placeholder="Ex.: 10"><span>%</span></div>
+          </div>
+          <div class="field c4">
+            <label>A partir de qual valor / meta (R$)?</label>
+            <div class="money"><input class="in" type="number" step="100" id="ev-com-gatilho" value="200000" placeholder="Ex.: 200000"></div>
+          </div>
+          <div class="field c4">
+            <label>Como calcula a %?</label>
+            <select class="in" id="ev-com-inc">
+              <option value="excedente">Sobre o que passar de R$ 200.000,00</option>
+              <option value="total_atingido">Sobre o total ao atingir a meta</option>
+            </select>
+          </div>
+          <div class="field c12">
+            <label>Condição de Pagamento / Observações Extras (em branco = gera automático parcelas + % sobre ganhos)</label>
+            <input class="in" id="ev-cond-pgto" value="" placeholder="Deixe em branco para gerar automático: Valor fechado dividido em N parcelas mensais + % sobre ganhos a partir de R$ 200.000,00...">
+          </div>
+          <div class="field c12">
+            <label>Entregáveis do Pacote Fechado (1 item por linha)</label>
+            <textarea class="in" rows="3" id="ev-entregas">Identidade Visual da Campanha & Criativos de Divulgação (Festa Queijos e Vinhos - Rotary Clube)
+Produção de Vídeos / Reels Promocionais & Gestão de Tráfego Pago até a Data do Evento
+Planejamento estratégico de divulgação e acompanhamento com a comissão organizadora</textarea>
+          </div>
+        </div>
+      `;
+    } else if (modo === 'upload') {
+      bodyArea.innerHTML = `
+        <div class="note ok" style="margin-bottom:14px">
+          ${ICON.upload}
+          <div>
+            <b>Suba qualquer contrato do seu computador (PDF ou Imagem)</b><br>
+            Ideal para contratos especiais redigidos fora, contratos já assinados ou minutas personalizadas que você quer guardar, gerenciar vigência/multa ou enviar para assinatura no Autentique.
+          </div>
+        </div>
+        <div class="colab-dropzone" id="dz-ct-up" style="margin-bottom:14px;padding:18px">
+          <div class="dz-icon">${ICON.upload}</div>
+          <strong id="dz-ct-label">${arquivoSubido ? `Arquivo selecionado: ${esc(arquivoSubido.nome)}` : 'Clique ou arraste aqui o PDF / Imagem do Contrato'}</strong>
+          <span>Aceita PDF ou Imagem (até 15 MB)</span>
+          <input type="file" id="in-ct-file" accept="application/pdf,image/*">
+        </div>
+        <div class="fgrid">
+          <div class="field c6">
+            <label>Vincular a Cliente existente</label>
+            <select class="in" id="up-cli">
+              <option value="">-- Ou digite o nome ao lado --</option>
+              ${st.clientes.map((c) => `<option value="${c.id}">${esc(c.nomeFantasia || c.nome)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field c6">
+            <label>Ou Nome do Contratante / Parte</label>
+            <input class="in" id="up-nome-cli" placeholder="Ex.: Rotary Clube / Empresa X">
+          </div>
+          <div class="field c6">
+            <label>Título do Contrato</label>
+            <input class="in" id="up-titulo" value="Contrato de Prestação de Serviços em Pacote Fechado">
+          </div>
+          <div class="field c3">
+            <label>Tipo de Cobrança</label>
+            <select class="in" id="up-cobranca">
+              <option value="unico">Pacote Fechado / Único</option>
+              <option value="mensal">Mensal Recorrente</option>
+            </select>
+          </div>
+          <div class="field c3">
+            <label>Valor (R$)</label>
+            <div class="money"><input class="in" type="number" step="0.01" id="up-valor" value="2500"></div>
+          </div>
+          <div class="field c4">
+            <label>Nome do Evento / Projeto (opcional)</label>
+            <input class="in" id="up-evento" placeholder="Ex.: Festa Queijos e Vinhos">
+          </div>
+          <div class="field c4">
+            <label>Data do Evento / Prazo Final</label>
+            <input class="in" type="date" id="up-data-ev" value="${addDays(today(), 45)}">
+          </div>
+          <div class="field c4">
+            <label>Situação do Contrato</label>
+            <select class="in" id="up-status">
+              <option value="Rascunho">Rascunho (Para revisar / enviar)</option>
+              <option value="Enviado">Enviado (Aguardando assinatura)</option>
+              <option value="Assinado">Assinado (Já assinado pelas partes)</option>
+            </select>
+          </div>
+        </div>
+      `;
+      const fIn = bodyArea.querySelector('#in-ct-file');
+      fIn?.addEventListener('change', async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        if (f.size > 15 * 1024 * 1024) return toast('Arquivo muito grande (máx. 15 MB).', 'err');
+        arquivoSubido = { nome: f.name, tipo: f.type || 'application/pdf', data: await fileToDataURL(f) };
+        bodyArea.querySelector('#dz-ct-label').textContent = `✅ Arquivo carregado: ${f.name}`;
+        const tIn = bodyArea.querySelector('#up-titulo');
+        if (tIn && tIn.value === 'Contrato de Prestação de Serviços em Pacote Fechado') {
+          tIn.value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+        }
+        toast('Arquivo carregado com sucesso!');
+      });
+    } else {
+      bodyArea.innerHTML = `
+        <div class="note info" style="margin-bottom:14px">
+          ${ICON.pen}
+          <div>
+            <b>Cole qualquer minuta de contrato (Word, Google Docs, Advogado)</b><br>
+            O sistema organiza automaticamente as cláusulas no seu padrão timbrado A4 e permite editar tudo!
+          </div>
+        </div>
+        <div class="fgrid">
+          <div class="field c6">
+            <label>Cliente Contratante</label>
+            <select class="in" id="tx-cli">
+              <option value="">-- Ou digite o nome ao lado --</option>
+              ${st.clientes.map((c) => `<option value="${c.id}" ${rotaryCli?.id === c.id ? 'selected' : ''}>${esc(c.nomeFantasia || c.nome)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field c6">
+            <label>Ou Nome do Contratante (se novo)</label>
+            <input class="in" id="tx-nome-cli" placeholder="Ex.: Rotary Clube">
+          </div>
+          <div class="field c6">
+            <label>Título do Contrato</label>
+            <input class="in" id="tx-titulo" value="Contrato de Prestação de Serviços — Pacote Fechado">
+          </div>
+          <div class="field c3">
+            <label>Tipo de Cobrança</label>
+            <select class="in" id="tx-cobranca">
+              <option value="unico">Pacote Fechado / Único</option>
+              <option value="mensal">Mensal Recorrente</option>
+            </select>
+          </div>
+          <div class="field c3">
+            <label>Valor (R$)</label>
+            <div class="money"><input class="in" type="number" step="0.01" id="tx-valor" value="2500"></div>
+          </div>
+          <div class="field c12">
+            <label>Cole aqui o texto das cláusulas do seu contrato</label>
+            <textarea class="in" rows="8" id="tx-corpo" placeholder="CLÁUSULA 1ª - DO OBJETO\nO presente contrato tem por objeto...\n\nCLÁUSULA 2ª - DO VALOR E PACOTE FECHADO\n...\n\nCLÁUSULA 3ª - DA TAXA DE ROMPIMENTO\n..."></textarea>
+          </div>
+        </div>
+      `;
+    }
+  };
+
+  root.querySelector('#seg-up-modo').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && b.dataset.m) {
+      modo = b.dataset.m;
+      drawModo();
+    }
+  });
+
+  drawModo();
+
+  root.querySelector('#btn-salvar-qualquer-ct').addEventListener('click', () => {
+    let ct = null;
+    if (modo === 'evento') {
+      const clienteId = bodyArea.querySelector('#ev-cli')?.value || '';
+      const nomeContratante = bodyArea.querySelector('#ev-nome-cli')?.value.trim() || 'Rotary Clube';
+      const nomeEvento = bodyArea.querySelector('#ev-nome')?.value.trim() || 'Festa Queijos e Vinhos';
+      const dataEvento = bodyArea.querySelector('#ev-data')?.value || addDays(today(), 45);
+      const valorPacote = num(bodyArea.querySelector('#ev-valor')?.value || 2500);
+      const taxaRompimentoTipo = bodyArea.querySelector('#ev-tr-tipo')?.value || 'pct';
+      const taxaRompimentoValor = num(bodyArea.querySelector('#ev-tr-val')?.value || 50);
+      const parcelasEvento = Math.max(1, Math.round(num(bodyArea.querySelector('#ev-parcelas')?.value || 3)));
+      const comissaoPct = num(bodyArea.querySelector('#ev-com-pct')?.value || 0);
+      const comissaoGatilho = num(bodyArea.querySelector('#ev-com-gatilho')?.value || 0);
+      const comissaoIncidencia = bodyArea.querySelector('#ev-com-inc')?.value || 'excedente';
+      const condicaoPagamentoEvento = bodyArea.querySelector('#ev-cond-pgto')?.value || '';
+      const entregaveisTexto = bodyArea.querySelector('#ev-entregas')?.value || '';
+      ct = criarContratoPacoteEvento({
+        clienteId,
+        nomeContratante,
+        nomeEvento,
+        dataEvento,
+        valorPacote,
+        taxaRompimentoTipo,
+        taxaRompimentoValor,
+        condicaoPagamentoEvento,
+        entregaveisTexto,
+      });
+      if (ct) {
+        ct.opcao.parcelamento = { modo: parcelasEvento > 1 ? 'parcelado_mensal' : 'avista', parcelas: parcelasEvento, entradaValor: 0, valorParcela: 0, diaVencimento: ct.params.diaVencimento || 10 };
+        ct.params.formaPagamentoEvento = parcelasEvento > 1 ? 'parcelado_mensal' : 'avista';
+        ct.params.parcelasEvento = parcelasEvento;
+        if (comissaoPct > 0) {
+          const basePadrao = 'os ganhos / arrecadação bruta do evento (venda de convites, mesas e cotas de patrocínio)';
+          const prazoPadrao = 'em até 05 (cinco) dias úteis após a realização do evento, mediante apuração do borderô oficial';
+          ct.opcao.comissao = {
+            ativo: true,
+            percentual: comissaoPct,
+            gatilhoValor: comissaoGatilho,
+            incidencia: comissaoIncidencia,
+            baseCalculo: basePadrao,
+            prazoApuracao: prazoPadrao,
+          };
+          ct.params.comissaoAtiva = true;
+          ct.params.comissaoPct = comissaoPct;
+          ct.params.comissaoGatilho = comissaoGatilho;
+          ct.params.comissaoIncidencia = comissaoIncidencia;
+          ct.params.comissaoBase = basePadrao;
+          ct.params.comissaoPrazo = prazoPadrao;
+        }
+        aplicarCondicoes(ct);
+        store.upsert('contratos', ct);
+      }
+    } else if (modo === 'upload') {
+      if (!arquivoSubido) return toast('Selecione um arquivo PDF ou Imagem para subir.', 'warn');
+      ct = criarContratoUploadOuLivre({
+        clienteId: bodyArea.querySelector('#up-cli')?.value || '',
+        nomeContratante: bodyArea.querySelector('#up-nome-cli')?.value.trim() || 'Contratante',
+        tituloContrato: bodyArea.querySelector('#up-titulo')?.value.trim() || arquivoSubido.nome,
+        cobrancaTipo: bodyArea.querySelector('#up-cobranca')?.value || 'unico',
+        valor: num(bodyArea.querySelector('#up-valor')?.value || 0),
+        nomeEvento: bodyArea.querySelector('#up-evento')?.value.trim() || '',
+        dataEvento: bodyArea.querySelector('#up-data-ev')?.value || '',
+        status: bodyArea.querySelector('#up-status')?.value || 'Rascunho',
+        arquivoExterno: arquivoSubido,
+      });
+    } else {
+      const textoLivre = bodyArea.querySelector('#tx-corpo')?.value.trim() || '';
+      if (!textoLivre) return toast('Cole o texto do contrato para continuar.', 'warn');
+      ct = criarContratoUploadOuLivre({
+        clienteId: bodyArea.querySelector('#tx-cli')?.value || '',
+        nomeContratante: bodyArea.querySelector('#tx-nome-cli')?.value.trim() || 'Contratante',
+        tituloContrato: bodyArea.querySelector('#tx-titulo')?.value.trim() || 'Contrato Particular de Prestação de Serviços',
+        cobrancaTipo: bodyArea.querySelector('#tx-cobranca')?.value || 'unico',
+        valor: num(bodyArea.querySelector('#tx-valor')?.value || 0),
+        textoLivre,
+      });
+    }
+
+    if (ct) {
+      m.close();
+      toast('Contrato criado com sucesso! ✨');
+      onDone && onDone();
+      location.hash = `#/contrato/${ct.id}`;
+    }
+  });
+}
+
+// -------------------------------------------------------------
 // Assistente Rápido: Emissão de Contrato de PRESTADOR & MEI
 // -------------------------------------------------------------
 function abrirAssistenteContratoPrestador(onDone) {
@@ -675,11 +1171,11 @@ function abrirAssistenteContratoPrestador(onDone) {
       <div class="wiz-pkg-grid" style="grid-template-columns:repeat(2, 1fr)">
         <!-- 1. Prestador PJ / MEI com SLAs -->
         <div class="wiz-pkg-card selected" data-tipo="colaborador_mei">
-          <span class="pkg-badge">Blindagem CLT</span>
+          <span class="pkg-badge">Regime do cadastro</span>
           <div class="pkg-ico">🤝</div>
-          <div class="pkg-title">Prestador de Serviços (MEI com SLAs)</div>
-          <div class="pkg-desc">Autonomia técnica e de horários, tabela de entregas e SLAs da Bíblia Operacional, cláusulas de não aliciamento e multas por atraso.</div>
-          <div class="pkg-price">Contrato PJ B2B</div>
+          <div class="pkg-title">Contrato da equipe</div>
+          <div class="pkg-desc">Escolhe a minuta de PJ, pessoa física autônoma ou CLT conforme o cadastro do profissional. Complete as condições antes da assinatura.</div>
+          <div class="pkg-price">PJ · Autônomo · CLT</div>
         </div>
 
         <!-- 2. Cessão Coworking & Comodato de IA -->
@@ -687,7 +1183,7 @@ function abrirAssistenteContratoPrestador(onDone) {
           <span class="pkg-badge">Infraestrutura</span>
           <div class="pkg-ico">💻</div>
           <div class="pkg-title">Cessão Coworking & Comodato IA</div>
-          <div class="pkg-desc">Termo de disponibilização de espaço físico, computadores, Claude AI, ChatGPT Plus e licenças de software sem criar vínculo empregatício.</div>
+          <div class="pkg-desc">Termo de uso de espaço, equipamentos e ferramentas, com inventário e devolução. O regime de trabalho depende da relação efetiva.</div>
           <div class="pkg-price">Comodato Tecnológico</div>
         </div>
       </div>
@@ -712,7 +1208,7 @@ function abrirAssistenteContratoPrestador(onDone) {
   `;
 
   const m = modal({
-    title: 'Novo Contrato de Prestador / Equipe PJ',
+    title: 'Novo contrato da equipe',
     size: 'lg',
     body: modalBody,
     footer: `
@@ -738,7 +1234,9 @@ function abrirAssistenteContratoPrestador(onDone) {
     const colabId = root.querySelector('#wiz-sel-colab')?.value;
     if (!colabId) return toast('Selecione um colaborador.', 'warn');
 
-    const ct = gerarContratoColaborador(colabId, tipoPrestador);
+    let ct;
+    try { ct = gerarContratoColaborador(colabId, tipoPrestador); }
+    catch (error) { toast(error.message, 'warn'); return; }
     if (ct) {
       m.close();
       toast('Contrato de prestador emitido com sucesso! 🤝');

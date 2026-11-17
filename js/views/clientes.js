@@ -3,7 +3,7 @@ import { store } from '../store.js';
 import { ICON } from '../icons.js';
 import { esc, uid, fmtDoc, fmtPhone, fmtCep, onlyDigits, toast } from '../util.js';
 import { modal, bind, field, inp, confirmDialog } from '../ui.js';
-import { novaProposta, novaPropostaAssistente } from '../flow.js';
+import { novaPropostaAssistente, novoOnboarding, criarContratoDireto } from '../flow.js';
 
 export const novoCliente = () => ({
   id: '', tipo: 'PJ', nome: '', nomeFantasia: '', contato: '', documento: '', email: '', whatsapp: '', instagram: '', segmento: '', segmentoId: '',
@@ -66,7 +66,7 @@ export function wireClienteForm(root, c, onChange) {
   }
   root.querySelector('[data-act="cep"]').addEventListener('click', buscarCep);
   root.querySelector('[data-act="cnpj"]').addEventListener('click', async (e) => {
-    const cnpj = onlyDigits(c.documento);
+    const cnpj = String(c.documento || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (cnpj.length !== 14) return toast('Digite um CNPJ com 14 dígitos.', 'err');
     const btn = e.currentTarget; btn.disabled = true;
     try {
@@ -118,12 +118,18 @@ export function render(main) {
         <td class="small">${esc([c.cidade, c.uf].filter(Boolean).join('/') || '—')}</td>
         <td class="small">${esc(c.whatsapp || c.email || '—')}</td>
         <td>${ct ? '<span class="chip s-ativo">Cliente ativo</span>' : `<span class="chip">${props} proposta${props === 1 ? '' : 's'}</span>`}</td>
-        <td class="acts"><button class="btn btn-sm btn-go" data-prop="${c.id}">${ICON.plus} Proposta</button><button class="btn btn-sm btn-icon" data-edit="${c.id}">${ICON.pen}</button><button class="btn btn-sm btn-icon btn-danger" data-del="${c.id}">${ICON.trash}</button></td>
+        <td class="acts">
+          <button class="btn btn-sm btn-go" data-prop="${c.id}" title="Nova Proposta">${ICON.plus} Proposta</button>
+          <button class="btn btn-sm" data-ct="${c.id}" title="Abrir ou criar Contrato">${ICON.sign} Contrato</button>
+          <button class="btn btn-sm btn-dark" data-onb="${c.id}" title="Abrir Apresentação / Onboarding / Alinhamento">${ICON.play} Onboarding</button>
+          <button class="btn btn-sm btn-icon" data-edit="${c.id}">${ICON.pen}</button>
+          <button class="btn btn-sm btn-icon btn-danger" data-del="${c.id}">${ICON.trash}</button>
+        </td>
       </tr>`;
     }).join('') : `<tr><td colspan="6"><div class="empty"><div class="big">👋</div><h3>Nenhum cliente ainda</h3><p>Cadastre pelo CNPJ e o sistema preenche o resto.</p></div></td></tr>`;
   };
   main.innerHTML = `
-    <div class="top"><div><h1>Clientes</h1><p>Os dados daqui alimentam propostas e contratos automaticamente.</p></div>
+    <div class="top"><div><h1>Clientes</h1><p>Os dados daqui alimentam propostas, contratos e apresentações de onboarding/alinhamento automaticamente.</p></div>
       <div class="actions"><button class="btn btn-go" data-act="novo">${ICON.plus} Novo cliente</button></div></div>
     <div class="toolbar"><div class="search">${ICON.search}<input class="in" placeholder="Buscar por nome, CNPJ ou cidade" id="q"></div></div>
     <div class="card" style="padding:6px 10px"><table class="table"><thead><tr><th>Cliente</th><th>Documento</th><th>Cidade</th><th>Contato</th><th>Situação</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>`;
@@ -135,6 +141,16 @@ export function render(main) {
     if (!t) return;
     if (t.dataset.edit) abrirCliente(t.dataset.edit, draw);
     if (t.dataset.prop) { const p = novaPropostaAssistente({ clienteId: t.dataset.prop }); location.hash = `#/proposta/${p.id}`; }
+    if (t.dataset.ct) {
+      let ct = store.state.contratos.find((x) => x.clienteId === t.dataset.ct);
+      if (!ct) ct = criarContratoDireto({ clienteId: t.dataset.ct });
+      location.hash = `#/contrato/${ct.id}`;
+    }
+    if (t.dataset.onb) {
+      let onb = (store.state.onboardings || []).find((x) => x.clienteId === t.dataset.onb);
+      if (!onb) onb = novoOnboarding({ clienteId: t.dataset.onb, tipo: 'onboarding' });
+      location.hash = `#/onboarding/${onb.id}`;
+    }
     if (t.dataset.del && await confirmDialog('Excluir este cliente? As propostas e contratos continuam salvos.', { ok: 'Excluir', danger: true })) { store.remove('clientes', t.dataset.del); draw(); }
   });
 }

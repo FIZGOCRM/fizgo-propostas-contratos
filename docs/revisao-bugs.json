@@ -1,0 +1,246 @@
+{
+  "revisao": "Revisão de bugs do sistema comercial, formulários e e-mails",
+  "data": "2026-11-13",
+  "escopo": [
+    "Armazenamento e backup",
+    "Formulários públicos e locais",
+    "E-mails e Resend",
+    "Propostas, contratos e recibos",
+    "Onboarding e alinhamento",
+    "Personalização",
+    "APIs administrativas"
+  ],
+  "validacao": {
+    "python": "57 testes passaram, sem rede externa",
+    "javascript": "11 arquivos de testes passaram",
+    "estatica": "72 módulos; sem erros nas regras auditadas, importações inválidas ou módulos fora do grafo de uso",
+    "dom": "30 rotas e 21 abas passaram; painel de e-mail e fluxo público também exercitados separadamente",
+    "dados": "Testes com bases temporárias e dados fictícios; cadastros reais preservados"
+  },
+  "bugs": [
+    {
+      "id": "B01",
+      "prioridade": "Alta",
+      "area": "Dados",
+      "problema": "Falha de leitura do IndexedDB era tratada como banco vazio e podia iniciar uma gravação com os padrões.",
+      "correcao": "Leitura com erro interrompe a abertura, preserva a base e apresenta a opção de tentar novamente."
+    },
+    {
+      "id": "B02",
+      "prioridade": "Alta",
+      "area": "Dados",
+      "problema": "Falhas e abortos de gravação podiam mostrar Tudo salvo.",
+      "correcao": "Confirmação depende da conclusão da transação; erros mantêm as alterações pendentes, exibem aviso e impedem confirmação falsa."
+    },
+    {
+      "id": "B03",
+      "prioridade": "Alta",
+      "area": "Dados",
+      "problema": "Duas abas podiam sobrescrever alterações uma da outra.",
+      "correcao": "Revisão da base conferida na mesma transação de gravação. Conflitos bloqueiam a sobrescrita e orientam exportar o rascunho e recarregar."
+    },
+    {
+      "id": "B04",
+      "prioridade": "Alta",
+      "area": "Backup",
+      "problema": "Importações com listas inválidas, registros repetidos, chaves de protótipo ou números não finitos podiam quebrar o app.",
+      "correcao": "Validação anterior à substituição e preenchimento seguro de chaves ausentes; importação recusada preserva o estado aberto."
+    },
+    {
+      "id": "B05",
+      "prioridade": "Alta",
+      "area": "Backup",
+      "problema": "Restaurar um backup antigo não aplicava as migrações imediatamente.",
+      "correcao": "Importações passam pelas mesmas migrações da abertura, preservando textos históricos de contratos assinados."
+    },
+    {
+      "id": "B06",
+      "prioridade": "Média",
+      "area": "Backup",
+      "problema": "Configurações mantinha referências ao estado anterior após importar, e um salvamento agendado podia competir com a restauração.",
+      "correcao": "A tela é recriada após a importação e gravações antigas são canceladas ou descartadas."
+    },
+    {
+      "id": "B07",
+      "prioridade": "Média",
+      "area": "Formulário",
+      "problema": "Pular um bloco opcional de campos ou proprietários enviava uma string que o servidor recusava.",
+      "correcao": "Blocos vazios são normalizados e podem ser ignorados quando opcionais."
+    },
+    {
+      "id": "B08",
+      "prioridade": "Média",
+      "area": "Formulário",
+      "problema": "Um bloco obrigatório com campos individuais opcionais podia chegar vazio ao servidor.",
+      "correcao": "O bloco obrigatório exige conteúdo em pelo menos um campo conhecido, com validação no navegador e no servidor."
+    },
+    {
+      "id": "B09",
+      "prioridade": "Média",
+      "area": "Formulário",
+      "problema": "Condições podiam formar ciclos ou revelar descendentes de uma pergunta desabilitada.",
+      "correcao": "Visibilidade considera os ancestrais; ciclos e configurações inválidas são recusados. Remover uma pergunta remove seus descendentes condicionais."
+    },
+    {
+      "id": "B10",
+      "prioridade": "Média",
+      "area": "Formulário",
+      "problema": "Espaços no valor de uma escolha podiam fazer o servidor ignorar uma pergunta condicional obrigatória.",
+      "correcao": "Valores são normalizados antes de resolver a visibilidade; tipos de obrigatoriedade e ativação também são conferidos."
+    },
+    {
+      "id": "B11",
+      "prioridade": "Média",
+      "area": "Sincronização",
+      "problema": "Respostas condicionais removidas pelo servidor continuavam na cópia local da equipe.",
+      "correcao": "A sincronização substitui as respostas da versão pública e preserva apenas os espaços internos reservados."
+    },
+    {
+      "id": "B12",
+      "prioridade": "Média",
+      "area": "Formulário",
+      "problema": "Uma requisição sem resposta podia bloquear a conclusão; uma confirmação perdida podia prender o cliente no erro de formulário já enviado.",
+      "correcao": "Requisições têm prazo e a falha final consulta se a conclusão já foi gravada antes de mostrar erro."
+    },
+    {
+      "id": "B13",
+      "prioridade": "Alta",
+      "area": "E-mails",
+      "problema": "Etapas desativadas ocupavam as primeiras posições da busca e impediam o processamento de mensagens válidas.",
+      "correcao": "Seleção da fila considera as etapas ativas e mantém as demais pausadas."
+    },
+    {
+      "id": "B14",
+      "prioridade": "Alta",
+      "area": "E-mails",
+      "problema": "Mensagens de teste não processadas podiam bloquear o envio normal.",
+      "correcao": "O processamento normal exclui testes; testes continuam restritos à ação explícita de teste ou retomada."
+    },
+    {
+      "id": "B15",
+      "prioridade": "Alta",
+      "area": "E-mails",
+      "problema": "Pausar durante um lote não interrompia as próximas mensagens; uma leitura antiga podia sobrescrever um cancelamento.",
+      "correcao": "Configuração conferida entre mensagens e transições condicionadas ao estado atual da fila."
+    },
+    {
+      "id": "B16",
+      "prioridade": "Média",
+      "area": "E-mails",
+      "problema": "Um arquivo de configuração válido em JSON, mas com estrutura quebrada, podia impedir a conclusão do formulário.",
+      "correcao": "Configurações inválidas retornam padrões inativos e um aviso de revisão; o cadastro continua sendo registrado."
+    },
+    {
+      "id": "B17",
+      "prioridade": "Crítica",
+      "area": "APIs",
+      "problema": "O proxy do Autentique podia ser acessado por um host público e usar a credencial do servidor.",
+      "correcao": "Operações administrativas exigem acesso local e gravações conferem a origem; testes asseguram bloqueio antes de qualquer chamada externa."
+    },
+    {
+      "id": "B18",
+      "prioridade": "Alta",
+      "area": "APIs",
+      "problema": "Downloads e chamadas de API podiam seguir redirecionamentos não previstos; URLs malformadas ou tamanhos inválidos podiam derrubar a requisição.",
+      "correcao": "API de assinatura não segue redirecionamentos; downloads conferem HTTPS, domínio, credenciais na URL e porta. Tamanhos inválidos retornam erro."
+    },
+    {
+      "id": "B19",
+      "prioridade": "Alta",
+      "area": "Interface",
+      "problema": "Mensagens e atributos de imagens podiam interpretar HTML de nomes, respostas externas ou arquivos importados; links de vídeo aceitavam protocolos executáveis.",
+      "correcao": "Avisos usam texto, atributos de imagens são escapados e o vídeo aceita apenas URLs HTTP/HTTPS sem credenciais."
+    },
+    {
+      "id": "B20",
+      "prioridade": "Alta",
+      "area": "Valores",
+      "problema": "O valor 1e3 era interpretado como 13 pelo parser monetário.",
+      "correcao": "Notação numérica válida é lida antes da normalização monetária brasileira."
+    },
+    {
+      "id": "B21",
+      "prioridade": "Média",
+      "area": "Datas",
+      "problema": "Somar um mês a 31 de janeiro podia avançar para março, e datas impossíveis eram normalizadas como válidas.",
+      "correcao": "Soma de meses usa o último dia válido do mês de destino e a leitura confere os componentes da data."
+    },
+    {
+      "id": "B22",
+      "prioridade": "Alta",
+      "area": "Pagamento",
+      "problema": "Pagamento à vista podia exibir investimento inicial de apenas metade; entrada zero era substituída por 50%; valores únicos desativados mantinham parcelas.",
+      "correcao": "Cálculo considera a modalidade, aceita zero e zera componentes desativados."
+    },
+    {
+      "id": "B23",
+      "prioridade": "Alta",
+      "area": "Pagamento",
+      "problema": "Divisões de parcelas podiam perder centavos e parcelas manuais podiam divergir do total do pacote.",
+      "correcao": "Última parcela ajusta os centavos e é informada nos documentos. Valores manuais incompatíveis impedem gerar ou enviar um novo contrato até revisão."
+    },
+    {
+      "id": "B24",
+      "prioridade": "Alta",
+      "area": "Projeção",
+      "problema": "Uma conversão de zero ou um dado desconhecido na reunião era substituído por uma premissa positiva na proposta.",
+      "correcao": "Zero e campos desconhecidos são preservados; simulações incompletas permanecem sem resultado válido."
+    },
+    {
+      "id": "B25",
+      "prioridade": "Média",
+      "area": "Onboarding",
+      "problema": "Apresentação criada pela proposta podia perder o cliente; uma sessão sem cliente podia herdar um contrato sem vínculo.",
+      "correcao": "Cliente e contrato são resolvidos a partir da proposta antes de montar a sessão, sem associação automática de registros órfãos."
+    },
+    {
+      "id": "B26",
+      "prioridade": "Média",
+      "area": "Contratos",
+      "problema": "Repetir a geração de contrato de uma proposta podia criar uma segunda cópia.",
+      "correcao": "Geração reutiliza o contrato já vinculado e valida proposta, opção e modelo antes de criar outro registro."
+    },
+    {
+      "id": "B27",
+      "prioridade": "Média",
+      "area": "Personalização",
+      "problema": "Um perfil parcial podia remover listas padrão e quebrar áreas da apresentação.",
+      "correcao": "Configurações importadas recebem os campos padrão ausentes e os modelos são validados antes da aplicação."
+    },
+    {
+      "id": "B28",
+      "prioridade": "Média",
+      "area": "Onboarding",
+      "problema": "Apagar uma meta podia fazer o texto antigo reaparecer ao abrir a sessão ou o relatório.",
+      "correcao": "Compatibilidade com campos antigos diferencia campo ausente de texto intencionalmente vazio."
+    },
+    {
+      "id": "B29",
+      "prioridade": "Média",
+      "area": "Integração",
+      "problema": "Trocar rapidamente a aba do Autentique podia acessar elementos removidos; respostas incompletas viravam erros técnicos pouco claros.",
+      "correcao": "Eventos são ligados antes da consulta assíncrona, respostas são validadas e chamadas têm prazo."
+    },
+    {
+      "id": "B30",
+      "prioridade": "Média",
+      "area": "Servidor",
+      "problema": "Falha de acesso à pasta privada podia encerrar a inicialização ou interromper a resposta sem aviso útil.",
+      "correcao": "API retorna erro temporário sem detalhes privados e o servidor continua disponível para acesso e recuperação."
+    },
+    {
+      "id": "B31",
+      "prioridade": "Baixa",
+      "area": "Interface",
+      "problema": "Alguns ícones usados nas etapas não existiam e o fallback produzia um SVG vazio.",
+      "correcao": "Ícones das etapas foram incluídos; nomes desconhecidos permitem o fallback do componente."
+    }
+  ],
+  "limites": [
+    "Inspeção visual e PDFs no navegador pendentes: o host de acesso ao navegador está indisponível.",
+    "Os testes de DOM usam medidas e select.value simulados; não verificam layout ou paginação real.",
+    "Resend e Autentique foram testados com transporte simulado, sem enviar e-mails ou criar documentos reais.",
+    "A proteção entre abas exige que as abas carreguem esta versão; atualizar as páginas abertas é necessário.",
+    "A revisão cobre os caminhos listados e não comprova ausência de toda falha possível."
+  ]
+}

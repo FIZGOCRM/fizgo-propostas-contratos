@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Revisão atual · Bugs e melhorias</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f2f5f5;
+        color: #233c42;
+        font:
+          15px/1.7 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1260px;
+        margin: auto;
+        padding: 40px 24px;
+      }
+      header {
+        padding: 32px;
+        background: #233c42;
+        color: white;
+        border-radius: 14px;
+      }
+      header small {
+        color: #b4efce;
+        letter-spacing: 0.1em;
+      }
+      h1 {
+        font-size: 34px;
+        line-height: 1.2;
+        letter-spacing: -0.035em;
+      }
+      h2 {
+        font-size: 23px;
+        margin-top: 32px;
+      }
+      h3 {
+        font-size: 14px;
+        line-height: 1.5;
+        margin: 0 0 12px;
+      }
+      .card {
+        background: white;
+        padding: 24px;
+        border: 1px solid #d3dfdb;
+        border-radius: 12px;
+        margin: 24px 0;
+      }
+      .note {
+        background: #fff0dd;
+        border-left: 4px solid #c78d3c;
+        padding: 18px 22px;
+        margin: 24px 0;
+      }
+      .metrics {
+        display: flex;
+        gap: 28px;
+        flex-wrap: wrap;
+        margin-top: 22px;
+      }
+      .metrics b {
+        font-size: 28px;
+        display: block;
+      }
+      .metrics span {
+        font-size: 12px;
+        opacity: 0.8;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1040px;
+        font-size: 12px;
+      }
+      th {
+        text-align: left;
+        background: #e8efed;
+        padding: 14px;
+      }
+      td {
+        vertical-align: top;
+        padding: 18px 14px;
+        border-bottom: 1px solid #dce5e2;
+      }
+      td:first-child {
+        width: 60px;
+      }
+      td:nth-child(2) {
+        width: 28%;
+      }
+      td:nth-child(3) {
+        width: 30%;
+      }
+      .priority,
+      .open {
+        display: table;
+        font-size: 10px;
+        margin-top: 12px;
+        padding: 3px 6px;
+        border-radius: 4px;
+        background: #fff0dd;
+        color: #8b5923;
+      }
+      .open {
+        background: #ffeded;
+        color: #9b4545;
+      }
+      p {
+        margin: 8px 0;
+      }
+      code {
+        font-size: 10px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        font-size: 10px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      summary {
+        cursor: pointer;
+      }
+      a {
+        color: #246f59;
+      }
+      header a {
+        color: #c4f6d7;
+      }
+      li {
+        margin: 12px 0;
+      }
+      footer {
+        font-size: 12px;
+        color: #66797d;
+        padding: 20px 0;
+      }
+      @media (max-width: 700px) {
+        main {
+          padding: 24px 14px;
+        }
+        h1 {
+          font-size: 28px;
+        }
+        header {
+          padding: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body><aside style="margin:20px auto;max-width:1160px;padding:20px;border-left:5px solid #068348;background:#e1f6e9;color:#233c42"><b>Atualização de 16/11/2026 — planos e contratos:</b> R01, R02, R08, R09 e R11 foram corrigidos e tiveram regressões verificadas. Os seis outros grupos continuam abertos. A descrição abaixo conserva as reproduções da auditoria original. <a href="REVISAO-CONTRATOS-PLANOS.html">Ver alterações, limites e fontes jurídicas.</a></aside>
+    <main>
+      <header>
+        <small>REVISÃO COMPLEMENTAR · VERSÃO ATUAL</small>
+        <h1>Bugs ainda abertos e melhorias prioritárias.</h1>
+        <p>
+          Reproduções com dados fictícios para verificar os caminhos que os testes existentes não
+          cobrem.
+        </p>
+        <div class="metrics">
+          <div><b>11</b><span>grupos de bugs confirmados</span></div>
+          <div><b>13</b><span>cenários reproduzidos</span></div>
+          <div><b>57 + 11</b><span>testes Python / arquivos JS existentes passaram</span></div>
+        </div>
+        <p><a href="../#/painel">Abrir sistema →</a></p>
+      </header>
+      <div class="note">
+        <b>Situação: achados pendentes de correção.</b>
+        <p>
+          Achados identificados; as recomendações não foram aplicadas ao código de produção nesta
+          revisão.
+        </p>
+        <p>
+          P1 indica risco de alterar, misturar ou perder dados. P2 indica falha funcional em um
+          fluxo específico.
+        </p>
+      </div>
+      <h2>Achados por prioridade</h2>
+      <div class="card table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Problema e reprodução</th>
+              <th>Resultado confirmado</th>
+              <th>Correção recomendada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>R01</b><span class="priority">P1</span></td>
+              <td>
+                <h3>Migração altera dados de contrato marcado como assinado</h3>
+                <p>
+                  Importar uma base v13 com contrato Assinado cujo nome contém Queijos e Vinhos.
+                </p>
+                <code>js/store.js:343</code>
+              </td>
+              <td>
+                <p>
+                  A migração trocou o pagamento à vista por parcelado, ativou comissão de 10% e
+                  inseriu uma cláusula, mantendo o status Assinado.
+                </p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;signedContractChanged&quot;: true,
+    &quot;commissionAddedPct&quot;: 10,
+    &quot;paymentMode&quot;: &quot;parcelado_mensal&quot;,
+    &quot;clauseAdded&quot;: true
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Preservar integralmente contratos enviados, assinados e encerrados. Aplicar
+                sugestões de atualização somente a novas minutas, com versão explícita.<span
+                  class="open"
+                  >Aberto · reproduzido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>R02</b><span class="priority">P1</span></td>
+              <td>
+                <h3>Backup antigo sobrescreve modelos e injeta exemplos</h3>
+                <p>
+                  Importar uma base v12 sem clientes e com cláusula personalizada no modelo
+                  recorrente.
+                </p>
+                <code>js/store.js:201</code>
+              </td>
+              <td>
+                <p>
+                  A cláusula personalizada foi substituída e foram criados cliente e contrato de
+                  exemplo do Rotary.
+                </p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;exampleClientInjected&quot;: true,
+    &quot;customModelOverwritten&quot;: true
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Remover a criação automática de exemplos das migrações e preservar modelos
+                existentes. Exemplos devem depender de ação explícita.<span class="open"
+                  >Aberto · reproduzido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>R03</b><span class="priority">P1</span></td>
+              <td>
+                <h3>Respostas assíncronas gravam sobre um contexto que já mudou</h3>
+                <p>
+                  Excluir um contrato enquanto atualizarStatus aguarda a API; ou publicar outra
+                  versão da ficha enquanto uma sincronização anterior está em andamento.
+                </p>
+                <code>js/autentique.js:172; js/intake-service.js:50</code>
+              </td>
+              <td>
+                <p>
+                  O contrato excluído reapareceu. Em outro caso, a ficha com token novo recebeu
+                  perguntas da versão antiga e foi marcada como concluída.
+                </p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;deletedContractRecreatedAfterResponse&quot;: true
+  },
+  {
+    &quot;activeToken&quot;: &quot;new-version&quot;,
+    &quot;appliedQuestion&quot;: &quot;old&quot;,
+    &quot;markedCompletedFromOldVersion&quot;: true
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Capturar a versão da base, o registro e o token no início. Conferir o contexto após
+                cada espera e antes de gravar; abortar requisições obsoletas.<span class="open"
+                  >Aberto · reproduzido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>R04</b><span class="priority">P1</span></td>
+              <td>
+                <h3>Validação aceita backup que quebra o painel</h3>
+                <p>Importar contrato com id e status válidos, mas contratante e opcao nulos.</p>
+                <code>js/data-validation.js:42; js/flow.js:1342</code>
+              </td>
+              <td>
+                <p>O backup foi aceito e persistido; alertas() falhou ao acessar nomeFantasia.</p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;invalidBackupAccepted&quot;: true,
+    &quot;dashboardThrowsAfterImport&quot;: true
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Validar a estrutura completa de cada entidade antes da substituição. Normalizar
+                registros antigos de forma segura e listar erros com o registro afetado.<span
+                  class="open"
+                  >Aberto · reproduzido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>R05</b><span class="priority">P1</span></td>
+              <td>
+                <h3>Recibo confirma emissão antes da gravação durável</h3>
+                <p>Emitir um recibo e simular falha na persistência do IndexedDB.</p>
+                <code>js/views/recibos.js:176</code>
+              </td>
+              <td>
+                <p>
+                  A mensagem Recibo emitido e registrado apareceu antes de saveNow; após a falha, o
+                  estado em memória continuou Emitido e a tela permitia exportação.
+                </p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;successShownBeforeDurableWrite&quot;: true,
+    &quot;statusAfterFailedPersistence&quot;: &quot;Emitido&quot;
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Aguardar a transação antes de confirmar a emissão e liberar o documento. Em caso de
+                falha, preservar um rascunho recuperável e mostrar o erro.<span class="open"
+                  >Aberto · reproduzido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>R06</b><span class="priority">P2</span></td>
+              <td>
+                <h3>Revisar uma ficha pode disparar novos e-mails de conclusão</h3>
+                <p>
+                  Concluir uma ficha local, clicar em Revisar respostas e concluir novamente sem
+                  alterar a resposta.
+                </p>
+                <code>js/onboarding-strategy.js:437</code>
+              </td>
+              <td>
+                <p>
+                  Foram gerados dois eventos de e-mail com identificadores diferentes; a
+                  deduplicação por evento não trata essa revisão como a mesma conclusão.
+                </p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;conclusionsWithoutAnswerChange&quot;: 2,
+    &quot;distinctMailEvents&quot;: 2
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Usar um evento estável por versão da ficha. Separar revisão de respostas da ação
+                explícita de reenviar avisos.<span class="open">Aberto · reproduzido</span>
+              </td>
+            </tr>
+            <tr>
+              <td><b>R07</b><span class="priority">P2</span></td>
+              <td>
+                <h3>Versões antigas aceitam respostas que ficam fora da sincronização</h3>
+                <p>
+                  Gerar uma nova versão, manter o link antigo enviado ao cliente e preencher esse
+                  link anterior.
+                </p>
+                <code>js/intake-service.js:38; js/onboarding-strategy.js:485</code>
+              </td>
+              <td>
+                <p>
+                  O servidor aceitou o envio antigo com HTTP 200; syncEntry consultou somente o
+                  token ativo e ignorou linksAnteriores.
+                </p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;onlyActiveVersionFetched&quot;: true,
+    &quot;archivedVersionFetched&quot;: false
+  },
+  {
+    &quot;previousLinkStillAcceptsSubmission&quot;: true,
+    &quot;submissionStatus&quot;: 200,
+    &quot;newLinkSubmitted&quot;: false
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Oferecer histórico consultável de versões e revogação de links. Recebimentos de
+                versões anteriores devem gerar pendência visível.<span class="open"
+                  >Aberto · reproduzido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>R08</b><span class="priority">P2</span></td>
+              <td>
+                <h3>CNPJ aceito na ficha perde letras no cadastro</h3>
+                <p>
+                  Usar 12.ABC.345/01DE-35, aceito pela validação de formato da ficha, no formatador
+                  usado pelo cadastro de clientes.
+                </p>
+                <code>js/util.js:134</code>
+              </td>
+              <td>
+                <p>
+                  fmtDoc retornou 123.450.135, descartando as letras. O teste é de consistência de
+                  formato, não de existência ou validade cadastral.
+                </p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;formAccepts&quot;: &quot;12.ABC.345/01DE-35&quot;,
+    &quot;customerFormatterReturns&quot;: &quot;123.450.135&quot;
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Unificar máscara, validação e armazenamento de CPF/CNPJ. A máscara deve preservar o
+                valor alfanumérico aceito pela própria ficha.<span class="open"
+                  >Aberto · reproduzido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>R09</b><span class="priority">P2</span></td>
+              <td>
+                <h3>Ajuste de centavos pode criar uma última parcela negativa</h3>
+                <p>Simular valor único de R$ 0,06 em 10 parcelas automáticas.</p>
+                <code>js/calc.js:111</code>
+              </td>
+              <td>
+                <p>
+                  As parcelas regulares ficaram em R$ 0,01 e a última em -R$ 0,03, sem erro de
+                  validação.
+                </p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;total&quot;: 0.06,
+    &quot;installments&quot;: 10,
+    &quot;regular&quot;: 0.01,
+    &quot;last&quot;: -0.03,
+    &quot;validationError&quot;: &quot;&quot;
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Calcular o rateio em centavos inteiros e validar cada parcela, além do total.
+                Recusar uma quantidade de parcelas incompatível com o valor.<span class="open"
+                  >Aberto · reproduzido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>R10</b><span class="priority">P2</span></td>
+              <td>
+                <h3>Dois anexos individualmente válidos impedem enviar a ficha</h3>
+                <p>
+                  Adicionar dois campos de arquivo e selecionar arquivos válidos de 1.200.000 bytes
+                  cada.
+                </p>
+                <code>briefing_api.py:212; js/form-files.js:3</code>
+              </td>
+              <td>
+                <p>
+                  Cada arquivo passou pela validação individual, mas a requisição codificada teve
+                  3.200.248 bytes e recebeu HTTP 413 pelo limite global de 3.000.000.
+                </p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;eachFileAcceptedBytes&quot;: 1200000,
+    &quot;eachFileLimitBytes&quot;: 1572864,
+    &quot;requestBytes&quot;: 3200248,
+    &quot;serverRequestLimitBytes&quot;: 3000000,
+    &quot;finalStatus&quot;: 413
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Validar o tamanho total codificado antes de avançar e informar o orçamento de
+                anexos. Para expansão, separar upload de arquivos do JSON de respostas.<span
+                  class="open"
+                  >Aberto · reproduzido</span
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><b>R11</b><span class="priority">P2</span></td>
+              <td>
+                <h3>Proposta gerada na reunião perde o nicho médico</h3>
+                <p>
+                  Criar uma proposta pela ancoragem de uma sessão com estrategia.nicho igual a
+                  endocrinologia.
+                </p>
+                <code>js/flow.js:1206; js/contract-selection.js:6</code>
+              </td>
+              <td>
+                <p>
+                  A proposta ficou sem nicho e o contrato automático usou recorrente em vez de
+                  medico_recorrente.
+                </p>
+                <details>
+                  <summary>Evidência do teste</summary>
+                  <pre>
+[
+  {
+    &quot;meetingNiche&quot;: &quot;endocrinologia&quot;,
+    &quot;proposalNiche&quot;: null,
+    &quot;generatedContractModel&quot;: &quot;recorrente&quot;,
+    &quot;expectedMedicalModel&quot;: &quot;medico_recorrente&quot;
+  }
+]</pre
+                  >
+                </details>
+              </td>
+              <td>
+                Herdar o nicho e suas configurações no fluxo reunião → proposta → contrato,
+                preservando alterações explícitas do operador.<span class="open"
+                  >Aberto · reproduzido</span
+                >
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <section class="card">
+        <h2>O que melhorar</h2>
+        <ol>
+          <li>
+            <b>Integridade e testes · Primeiro</b>
+            <p>
+              Cobrir migrações de todas as versões aceitas, registros assinados, gravações recusadas
+              e respostas que chegam depois de exclusão, importação ou troca de versão.
+            </p>
+          </li>
+          <li>
+            <b>Uma versão por documento e ficha · Primeiro</b>
+            <p>
+              Centralizar versão, evento de conclusão e histórico. Usar snapshots dos documentos
+              concluídos e manter relação explícita entre respostas, proposta e contrato.
+            </p>
+          </li>
+          <li>
+            <b>Fluxo único do cliente · Depois das correções</b>
+            <p>
+              Herdar nicho, contatos, escopo e decisões entre cadastro, pesquisa, onboarding,
+              proposta e contrato. Mostrar divergências e pendências antes de cada transição.
+            </p>
+          </li>
+          <li>
+            <b>Dados e acesso por empresa · Para vender como sistema</b>
+            <p>
+              Centralizar os dados compartilhados no servidor, isolar empresas e usuários, definir
+              permissões e incluir formulários, fila e arquivos no backup e na restauração.
+            </p>
+          </li>
+          <li>
+            <b>Central de pendências · Operação</b>
+            <p>
+              Agrupar cadastro incompleto, pesquisa aguardando validação, contrato sem assinatura,
+              onboarding a agendar e falhas de envio, com responsável e prazo.
+            </p>
+          </li>
+          <li>
+            <b>Regras compartilhadas · Manutenção</b>
+            <p>
+              Reduzir duplicação de validações e extrair persistência, versionamento e notificações
+              dos componentes grandes. Separar evidência técnica, rascunho e confirmação de
+              conclusão.
+            </p>
+          </li>
+        </ol>
+      </section>
+      <section class="card">
+        <h2>Escopo e limites</h2>
+        <ul>
+          <li>
+            Os testes existentes de migração verificam principalmente v16 → v18; a reprodução nova
+            de v13 mostrou alteração de dados assinados.
+          </li>
+          <li>
+            Reproduções de interface usam DOM sem motor de layout. Aparência e PDFs reais não foram
+            inspecionados.
+          </li>
+          <li>A revisão não executou integrações autenticadas com contas reais.</li>
+        </ul>
+        <p>
+          Somente bases temporárias e dados fictícios; sem e-mails ou documentos reais enviados.
+        </p>
+      </section>
+      <footer>
+        <a href="revisao-atual.json">Relatório estruturado e evidências</a> ·
+        <a href="BUGS-CORRIGIDOS.html">Registro da revisão anterior</a>
+      </footer>
+    </main>
+  </body>
+</html>

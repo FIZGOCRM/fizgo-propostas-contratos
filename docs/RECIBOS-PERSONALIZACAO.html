@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Recibos e personalização por empresa</title>
+  <style>
+    body {
+      margin: 0;
+      background: #f1f5f5;
+      color: #233c42;
+      font:
+        16px/1.7 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1000px;
+      margin: auto;
+      padding: 56px 24px;
+    }
+    header {
+      background: #233c42;
+      color: #fff;
+      padding: 36px;
+      border-radius: 12px;
+    }
+    header small {
+      color: #9aefb7;
+      letter-spacing: 0.12em;
+    }
+    h1 {
+      font-size: 38px;
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+    }
+    h2 {
+      margin-top: 34px;
+      font-size: 24px;
+    }
+    a {
+      color: #246f59;
+    }
+    header a {
+      color: #c4f6d7;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .card {
+      background: white;
+      border: 1px solid #d4dfdd;
+      border-radius: 10px;
+      padding: 24px;
+    }
+    .note {
+      padding: 22px;
+      background: #e4eeeb;
+      border-left: 3px solid #6f9f8c;
+      margin: 28px 0;
+    }
+    li {
+      margin: 8px 0;
+    }
+    footer {
+      border-top: 1px solid #cbd9d5;
+      margin-top: 40px;
+      padding-top: 20px;
+      font-size: 13px;
+    }
+    @media (max-width: 700px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      h1 {
+        font-size: 30px;
+      }
+      header {
+        padding: 24px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <small>GESTÃO COMERCIAL · MARCA PRÓPRIA</small>
+      <h1>Recibos e identidade<br />para cada empresa.</h1>
+      <p>
+        <a href="../index.html#/recibos">Abrir recibos</a> ·
+        <a href="../index.html#/config/personalizacao">Abrir personalização</a>
+      </p>
+    </header>
+    <h2>Recibos</h2>
+    <div class="grid">
+      <section class="card">
+        <h3>Preparar e emitir</h3>
+        <p>
+          Use <b>Recibos → Novo recibo</b> ou o botão <b>Recibo</b> de um contrato. Selecione
+          cliente e contrato para sugerir os dados e o valor; ajuste o que foi efetivamente
+          recebido.
+        </p>
+        <p>
+          O documento inclui pagador, CPF/CNPJ, recebedor, valor por extenso, referência, data,
+          local, forma de pagamento, competência, identificador da transação e espaço para
+          assinatura.
+        </p>
+        <p>
+          A emissão exige a confirmação do recebimento. Os campos centrais consideram o
+          <a href="https://normas.leg.br/?urn=urn:lex:br:federal:lei:2002-01-10;10406!art320"
+            >art. 320 do Código Civil</a
+          >.
+        </p>
+      </section>
+      <section class="card">
+        <h3>Histórico e exportação</h3>
+        <p>
+          Baixe o PDF, imprima ou exporte o relatório CSV. A lista permite busca e filtros por
+          status, com os totais dos recibos emitidos.
+        </p>
+        <p>
+          O recibo emitido guarda uma cópia do emissor, da marca e do texto usados. Alterar a
+          personalização depois não troca esses dados. Para corrigir, cancele com motivo e duplique
+          em um novo rascunho. O número e o histórico do cancelado ficam preservados.
+        </p>
+      </section>
+    </div>
+    <h2>Personalização</h2>
+    <ul>
+      <li>
+        <b>Geral:</b> nome do sistema, cores, fonte, logo, slogan, ícone e nomes das áreas do menu.
+      </li>
+      <li>
+        <b>Por área:</b> logos para fundos claro e escuro, cores e fontes de contratos, propostas,
+        apresentações, formulários e recibos.
+      </li>
+      <li>
+        <b>Proposta:</b> mantém o modelo anterior. A personalização troca a identidade e os textos
+        configuráveis, sem acrescentar a página retirada na revisão anterior.
+      </li>
+      <li>
+        <b>Apresentações:</b> textos de abertura, marca e tema; lâminas, fundos, caixas de texto,
+        ordem e seções continuam editáveis em cada reunião.
+      </li>
+      <li>
+        <b>Formulários:</b> abertura, conclusão, botão, rodapé e finalidade; perguntas, descrições,
+        opções, obrigatoriedade, ordem, campos agrupados e grupos repetíveis. Cada link novo publica
+        uma versão da identidade e do questionário.
+      </li>
+      <li><b>Recibos:</b> prefixo, título, declaração com variáveis, assinatura e rodapé.</li>
+    </ul>
+    <p>
+      <b>Logo do cliente:</b> a etapa Canais e materiais permite enviar PNG, JPG, WebP, SVG ou PDF
+      de até 1,5 MB, com prévia, troca e remoção. O arquivo acompanha as respostas privadas e pode
+      ser baixado pela equipe. Links em preenchimento que usavam o campo padrão de link do logotipo
+      recebem a opção de upload; links e respostas anteriores são preservados.
+    </p>
+    <h2>Reaproveitar para outra empresa</h2>
+    <p>
+      <b>Exportar personalização</b> leva a identidade, os modelos e o catálogo, sem clientes,
+      contratos, propostas, recibos, respostas ou token de assinatura.
+      <b>Exportar modelo para outra empresa</b> também limpa os dados da empresa e as provas sociais
+      da agência original. A importação mostra uma confirmação e preserva os registros comerciais
+      atuais.
+    </p>
+    <div class="note">
+      <b>Escopo atual:</b> a identidade é configurável por base/instalação. Os registros comerciais
+      continuam no navegador. Operar como uma plataforma com empresas e usuários simultâneos exige
+      contas de acesso, permissões e isolamento de dados no servidor. Este painel de personalização
+      não implementa essa camada.
+    </div>
+    <h2>Verificação</h2>
+    <p>
+      Testes de ciclo de vida dos recibos, valores, datas, numeração, preservação da emissão, troca
+      de marca, exportação sem credenciais e privacidade do formulário público. Componentes de
+      edição e emissão também exercitados em DOM sem navegador.
+    </p>
+    <p>
+      A inspeção visual no navegador e do PDF continua pendente: o controle do computador não
+      disponibilizou uma janela acessível nesta sessão. A conferência por DOM não mede o layout.
+    </p>
+    <footer>
+      <a href="auditoria-codigo.json">Registro técnico</a> · Alterações no projeto local. Nenhum
+      recibo real foi emitido durante os testes.
+    </footer>
+  </main>
+</html>

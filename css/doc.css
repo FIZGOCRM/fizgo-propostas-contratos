@@ -18,6 +18,8 @@
 .fz-doc .pg-head { display: flex; justify-content: space-between; align-items: center; padding: 34px 64px 0; }
 .fz-doc .pg-head-num { font: 600 10px/1 'Poppins', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 .fz-doc .page-body { flex: 1; min-height: 0; overflow: hidden; padding: 30px 64px 10px; display: flex; flex-direction: column; }
+.fz-doc .page-body > * { flex-shrink: 0; }
+.fz-doc .page-body p, .fz-doc .page-body li, .fz-doc .page-body td, .fz-doc .page-body th, .fz-doc .page-body h2 { overflow-wrap: anywhere; }
 .fz-doc .pg-foot { height: 70px; display: flex; align-items: center; justify-content: center; position: relative; }
 .fz-doc .pg-num { position: absolute; right: 64px; font: 600 10px 'Poppins'; color: #9AA9AC; }
 

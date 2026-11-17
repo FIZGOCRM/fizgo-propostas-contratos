@@ -1,7 +1,16 @@
+import { IMAGE_CLAUSE, DELIVERY_CLAUSE, MEDICAL_CLAUSE } from './contract-clauses.js';
+import { revisedModels, EMPLOYMENT_MODEL } from './contract-review.js';
 // Dados iniciais da Fizgo Digital: empresa, regras comerciais, avisos, catálogo,
 // planos e modelos de contrato. Tudo pode ser editado em Configurações / Catálogo.
 
 export const DEFAULT_SETTINGS = {
+  personalizacao: {},
+  recibos: {
+    prefixo: 'REC', titulo: 'Recibo de pagamento',
+    texto: 'Recebemos de {pagador}, documento {documentoPagador}, a importância de {valor} ({valorExtenso}), referente a {referencia}, por meio de {formaPagamento}, em {dataPagamento}, no local {localPagamento}. A quitação se limita ao valor e à referência descritos neste recibo.',
+    rodape: 'Comprovante de recebimento. Não substitui nota fiscal.',
+    assinatura: 'Assinatura do recebedor ou representante',
+  },
   empresa: {
     nomeFantasia: 'Fizgo Digital',
     razaoSocial: 'FIZGO DIGITAL',
@@ -189,6 +198,217 @@ export const DEFAULT_SETTINGS = {
         { nome: 'Atendente de IA no WhatsApp', descricao: 'Treinada para o seu negócio e integrada ao CRM (+ R$ 400/mês de manutenção)', unidade: 'projeto', prazo: '15 dias úteis', cliente: 2500, avulso: 3290 },
         { nome: 'Treinamento da equipe de atendimento', descricao: 'Script de vendas e simulações, encontro presencial ou online', unidade: 'treinamento', prazo: 'agendado', cliente: 1500, avulso: 1990 },
       ] },
+    ],
+  },
+  // Configuração padrão do Onboarding (Apresentação em Slides + Triagem) e Reunião de Alinhamento (CSAT / Rastreamento de Insatisfação)
+  onboarding: {
+    slidesOnboarding: [
+      {
+        id: 'sl_boas_vindas',
+        tipo: 'capa',
+        ativo: true,
+        badge: 'REUNIÃO DE ONBOARDING & IMERSÃO',
+        titulo: 'Bem-vindo(a) à *Fizgo Digital*, {cliente}!',
+        subtitulo: 'A partir de hoje, unimos estratégia, conteúdo, tráfego e inteligência comercial para acelerar o crescimento do seu negócio.',
+        topicos: [
+          'Apresentação institucional da Fizgo e método de trabalho',
+          'Alinhamento de equipe, canais, prazos (SLAs) e aprovações',
+          'Triagem estratégica ao vivo do seu negócio, público e ofertas',
+          'Definição das metas de 30, 60 e 90 dias e próximos passos',
+        ],
+      },
+      {
+        id: 'sl_empresa',
+        tipo: 'empresa',
+        ativo: true,
+        badge: 'QUEM SOMOS & CULTURA DE RESULTADO',
+        titulo: 'Não somos uma agência de postagens.\nSomos uma *assessoria de crescimento*.',
+        subtitulo: 'Nossa missão é transformar atenção em clientes reais, previsibilidade comercial e lucro no caixa.',
+        topicos: [
+          '1. Aquisição & Tráfego Qualificado: Campanhas levando compradores prontos ao seu canal de vendas',
+          '2. Engajamento & Posicionamento: Criativos e vídeos com roteiro persuasivo que geram desejo',
+          '3. Conversão & Estrutura Comercial: Apoio na jornada do lead para aumentar sua taxa de fechamento',
+          '4. Retenção & Análise de ROI: Acompanhamento constante de métricas, CPL, ROAS e evolução comercial',
+        ],
+      },
+      {
+        id: 'sl_equipe_fluxo',
+        tipo: 'fluxo',
+        ativo: true,
+        badge: 'OPERAÇÃO, EQUIPE & REGRAS DO JOGO',
+        titulo: 'Sua *equipe dedicada* e como funciona nossa rotina',
+        subtitulo: 'Clareza de processos garante velocidade nas entregas e zero ruído na comunicação.',
+        topicos: [
+          'Grupo VIP no WhatsApp: Canal oficial com Account (CS), Gestor de Tráfego, Copywriter e Direção',
+          'Prazos e Aprovações: Entregamos com antecedência; o cliente valida em até 24h a 72h',
+          'Escopo e Demandas Extras: Foco total no plano contratado; demandas extras são orçadas previamente',
+          'Ciclos de Alinhamento: Report semanal de tráfego e reunião estratégica de alinhamento a cada ciclo',
+        ],
+      },
+      {
+        id: 'sl_triagem_negocio',
+        tipo: 'perguntas',
+        categoriaFiltro: 'Negócio & Público',
+        ativo: true,
+        badge: 'TRIAGEM AO VIVO · PARTE 1',
+        titulo: 'Imersão no *Negócio, Público & Oferta*',
+        subtitulo: 'Preencha na hora durante a conversa com o cliente — tudo vai direto para o Relatório de Onboarding.',
+        topicos: [],
+      },
+      {
+        id: 'sl_triagem_comercial',
+        tipo: 'perguntas',
+        categoriaFiltro: 'Comercial & Operação',
+        ativo: true,
+        badge: 'TRIAGEM AO VIVO · PARTE 2',
+        titulo: 'Estrutura *Comercial, Acessos & Restrições*',
+        subtitulo: 'Mapeamento do atendimento, canais de venda, histórico de anúncios e diretrizes da marca.',
+        topicos: [],
+      },
+      {
+        id: 'sl_metas',
+        tipo: 'metas',
+        ativo: true,
+        badge: 'PLANO DE VOO · 30 / 60 / 90 DIAS',
+        titulo: 'Metas Acordadas & *Próximos Passos*',
+        subtitulo: 'O que vamos construir juntos nos primeiros ciclos e o que precisamos para dar a largada.',
+        topicos: [],
+      },
+      {
+        id: 'sl_propostas',
+        tipo: 'propostas',
+        ativo: true,
+        badge: 'OPORTUNIDADES & SOLUÇÕES COMPLEMENTARES',
+        titulo: 'Propostas & *Expansão Estratégica*',
+        subtitulo: 'Soluções adicionais recomendadas para potencializar ainda mais os seus resultados.',
+        topicos: [],
+      },
+    ],
+    slidesAlinhamento: [
+      {
+        id: 'sl_ali_capa',
+        tipo: 'capa',
+        ativo: true,
+        badge: 'REUNIÃO DE ALINHAMENTO & RESULTADOS',
+        titulo: 'Alinhamento Estratégico · *{cliente}*',
+        subtitulo: 'Análise transparente de entregas, escuta ativa do cliente, ajustes de rota e plano para o próximo ciclo.',
+        topicos: [
+          'Balanço das entregas realizadas e indicadores do período',
+          'Perguntas de alinhamento comercial e operacional',
+          'Resultados do ciclo, aprendizados e decisões para o próximo período',
+          'Próximas campanhas, datas sazonais e novas oportunidades',
+        ],
+      },
+      {
+        id: 'sl_ali_perguntas',
+        tipo: 'perguntas',
+        categoriaFiltro: 'todas',
+        ativo: true,
+        badge: 'ESCUTA ATIVA & DIAGNÓSTICO DO CICLO',
+        titulo: 'Perguntas de *Alinhamento*',
+        subtitulo: 'Registre na hora a percepção do cliente sobre marketing, vendas e operação.',
+        topicos: [],
+      },
+      {
+        id: 'sl_ali_satisfacao',
+        tipo: 'resultados_ciclo',
+        ativo: true,
+        badge: 'CICLO · RESULTADOS E APRENDIZADOS',
+        titulo: 'Resultados que orientam *decisões*',
+        subtitulo: 'Dados do período, gargalos do atendimento e próximos passos com responsável e prazo.',
+        topicos: [],
+      },
+      {
+        id: 'sl_ali_metas',
+        tipo: 'metas',
+        ativo: true,
+        badge: 'PRÓXIMO CICLO & CAMPANHAS',
+        titulo: 'Direcionamento & *Próximos Passos*',
+        subtitulo: 'Ações definidas para os próximos 30/45 dias.',
+        topicos: [],
+      },
+      {
+        id: 'sl_ali_propostas',
+        tipo: 'propostas',
+        ativo: true,
+        badge: 'UPSELL & NOVOS PROJETOS',
+        titulo: 'Propostas Comerciais & *Novas Soluções*',
+        subtitulo: 'Projetos e upgrades recomendados para o próximo estágio de crescimento.',
+        topicos: [],
+      },
+    ],
+    // Apresentação de proposta: o cliente responde ao vivo e a proposta pode ser ajustada no próprio slide
+    slidesApresentacao: [
+      { id: 'sl_apr_capa', tipo: 'capa', ativo: true, titulo: 'Uma proposta feita para *{cliente}*', subtitulo: 'O que entendemos do seu momento, o que vamos fazer e quanto investir.', conteudo: 'Fique à vontade para interromper: a ideia é ajustar a proposta junto com você, nesta reunião.' },
+      { id: 'sl_apr_empresa', tipo: 'empresa', ativo: true, titulo: 'Quem é a *Fizgo*', subtitulo: 'Assessoria de crescimento e vendas: do primeiro clique até a venda.', topicos: 'Aquisição: anúncios que trazem as pessoas certas\nConteúdo: vídeos e artes que dão vontade de comprar\nConversão: conversas no WhatsApp que viram clientes\nAnálise: medimos tudo e ajustamos toda semana' },
+      { id: 'sl_apr_perguntas', tipo: 'perguntas', ativo: true, titulo: 'Antes dos valores: *o seu momento*', subtitulo: 'Respostas anotadas aqui ficam salvas na reunião e no relatório.' },
+      { id: 'sl_apr_proposta', tipo: 'propostas', ativo: true, titulo: 'A *proposta*', subtitulo: 'Ajuste itens, quantidades e valores junto com o cliente; tudo é salvo na proposta.' },
+      { id: 'sl_apr_passos', tipo: 'metas', ativo: true, titulo: 'Próximos *passos*', subtitulo: 'O que acontece depois do sim.' },
+    ],
+    perguntasApresentacao: [
+      { id: 'pr_1', categoria: 'Objetivo', pergunta: 'O que precisa acontecer nos próximos 90 dias para este investimento valer a pena?', placeholder: 'Ex.: dobrar os contatos no WhatsApp, lotar a agenda, vender o evento...' },
+      { id: 'pr_2', categoria: 'Objetivo', pergunta: 'Hoje, de onde vêm a maior parte dos clientes?', placeholder: 'Ex.: indicação, Instagram, Google, passagem na porta...' },
+      { id: 'pr_3', categoria: 'Comercial', pergunta: 'Qual é o ticket médio e quantas vendas por mês vocês fazem hoje?', placeholder: 'Ex.: R$ 450, cerca de 60 vendas/mês...' },
+      { id: 'pr_4', categoria: 'Comercial', pergunta: 'Quem atende os contatos que chegam e em quanto tempo responde?', placeholder: 'Ex.: recepção no WhatsApp, responde no mesmo dia...' },
+      { id: 'pr_5', categoria: 'Decisão', pergunta: 'Quem mais participa da decisão e quando vocês querem começar?', placeholder: 'Ex.: sócio aprova; começar no dia 1º...' },
+      { id: 'pr_6', categoria: 'Decisão', pergunta: 'O que ficou de dúvida ou objeção sobre a proposta?', placeholder: 'Anote preço, prazo, escopo ou qualquer receio que aparecer...' },
+    ],
+    perguntasOnboarding: [
+      { id: 'po_1', categoria: 'Negócio & Público', pergunta: 'Qual é o produto/serviço carro-chefe (maior margem ou maior volume) que devemos priorizar primeiro?', placeholder: 'Ex.: Harmonização facial, Implantes, Produto X, Evento Y...' },
+      { id: 'po_2', categoria: 'Negócio & Público', pergunta: 'Qual é o ticket médio atual e a meta de faturamento mensal com o apoio do marketing?', placeholder: 'Ex.: Ticket médio R$ 650 | Meta de R$ 80.000/mês...' },
+      { id: 'po_3', categoria: 'Negócio & Público', pergunta: 'Quem é o cliente ideal (perfil, faixa etária, poder aquisitivo, dores e objeções mais comuns)?', placeholder: 'Ex.: Mulheres 30-55 anos, classe A/B em Três Lagoas que buscam...' },
+      { id: 'po_4', categoria: 'Negócio & Público', pergunta: 'Quais são os 3 principais diferenciais da empresa frente aos concorrentes diretos?', placeholder: 'Ex.: Atendimento no mesmo dia, tecnologia exclusiva, tradição de 15 anos...' },
+      { id: 'po_5', categoria: 'Negócio & Público', pergunta: 'Quais são os principais concorrentes locais ou referências nacionais que você admira?', placeholder: 'Liste @perfis ou empresas concorrentes e referências...' },
+      { id: 'po_6', categoria: 'Comercial & Operação', pergunta: 'Como funciona hoje o atendimento comercial quando o lead chega no WhatsApp / Direct? Quem atende?', placeholder: 'Ex.: 2 secretárias atendem no WhatsApp comercial, usam CRM...' },
+      { id: 'po_7', categoria: 'Comercial & Operação', pergunta: 'Qual é a verba mensal disponível para investir em mídia paga (Meta Ads / Google Ads)?', placeholder: 'Ex.: R$ 1.500/mês no Meta Ads e R$ 1.000/mês no Google Ads...' },
+      { id: 'po_8', categoria: 'Comercial & Operação', pergunta: 'Existem restrições de tom de voz, elementos visuais proibidos ou normas de conselho (CFM, CRO, OAB)?', placeholder: 'Ex.: Não usar antes/depois, manter tom sóbrio, cores da marca...' },
+      { id: 'po_9', categoria: 'Comercial & Operação', pergunta: 'Quem será o ponto focal responsável por aprovar as peças e materiais e qual a disponibilidade para gravação?', placeholder: 'Ex.: Dr. João aprova no WhatsApp; gravações às quartas de manhã...' },
+      { id: 'po_10', categoria: 'Comercial & Operação', pergunta: 'Status dos acessos (Business Manager Meta, Google Ads, Instagram, Google Meu Negócio, Identidade Visual no Drive):', placeholder: 'Ex.: BM compartilhada, falta acesso ao Google Meu Negócio e logo em vetor...' },
+    ],
+    perguntasAlinhamento: [
+      { id: 'pa_1', categoria: 'Avaliação & Entregas', pergunta: 'De modo geral, como você avalia a qualidade visual das artes, vídeos e conteúdos entregues neste ciclo?', placeholder: 'Feedback do cliente sobre design, vídeos, copy e linha editorial...' },
+      { id: 'pa_2', categoria: 'Avaliação & Entregas', pergunta: 'Os prazos de entrega, agendamentos e a comunicação no grupo de WhatsApp estão fluindo como esperado?', placeholder: 'Percepção sobre agilidade da equipe e cumprimento de prazos...' },
+      { id: 'pa_3', categoria: 'Performance & Comercial', pergunta: 'Como está o volume e a qualificação dos leads que chegaram pelas campanhas de tráfego pago?', placeholder: 'Ex.: Chegaram muitos contatos, mas precisamos filtrar melhor o público X...' },
+      { id: 'pa_4', categoria: 'Performance & Comercial', pergunta: 'Como foi o fechamento de vendas no período? Houve alguma dificuldade da equipe comercial para converter os leads?', placeholder: 'Ex.: Fechamos 14 clientes novos; time comercial precisa de script de follow-up...' },
+      { id: 'pa_5', categoria: 'Próximo Ciclo', pergunta: 'Quais produtos, serviços, ofertas ou eventos devemos focar nos próximos 30 a 45 dias?', placeholder: 'Ex.: Campanha de Dia das Mães, lançamento de pacote novo, evento especial...' },
+      { id: 'pa_6', categoria: 'Próximo Ciclo', pergunta: 'Existe algum ponto que gerou frustração ou insatisfação neste período que precisamos corrigir imediatamente?', placeholder: 'Registre com transparência qualquer atrito para gerarmos o plano de ação...' },
+    ],
+    categoriasInsatisfacao: [
+      'Atraso ou prazo de entrega',
+      'Qualidade das artes / design',
+      'Roteiros ou edição de vídeos',
+      'Volume ou qualidade dos leads (Tráfego)',
+      'Comunicação / demora no WhatsApp',
+      'Alinhamento de expectativa / ROI',
+      'Processo de aprovação / ajustes',
+      'Financeiro / cobrança',
+    ],
+    instrucoesConducao: {
+      onboarding: [
+        '1. Quebra-gelo & Boas-vindas: reforce que hoje não é uma reunião burocrática, e sim o desenho da máquina de crescimento do negócio.',
+        '2. Surpresa de Impacto (Estudo Prévio & Instagram): apresente o que você já analisou antes da call (nicho, diferenciais e gargalos do Instagram) — isso gera autoridade imediata.',
+        '3. Persona & Matriz SWOT: construa junto com o cliente quem realmente compra e onde estão as maiores forças e gargalos.',
+        '4. Mapeamento de Tráfego: alinhe faturamento atual, meta, ticket médio e mostre exatamente quantas vendas precisam vir do tráfego para a conta fechar.',
+        '5. Perguntas Estratégicas & Próximos Passos: valide acessos, aprovação em 24–72h e agende o primeiro alinhamento de 45 dias.',
+      ],
+      apresentacao: [
+        '1. Contexto antes de preço: valide as dores, o diagnóstico do perfil/mercado e o potencial de retorno com o Mapeamento de Tráfego.',
+        '2. Ancoragem de Valor: apresente primeiro o valor cheio de referência e tudo o que está incluso antes de revelar a condição especial.',
+        '3. Fechamento direto: se o cliente deu OK, clique no botão "Cliente deu OK → Fazer Proposta" para gerar o documento oficial na hora.',
+      ],
+      alinhamento: [
+        '1. Ciclo de 45 dias: abra mostrando os números reais e vitórias obtidas no período.',
+        '2. Transparência: aponte o que não performou bem e quais melhorias já foram aplicadas ou estão em curso.',
+        '3. Via de Mão Dupla: deixe explícito o que o cliente precisa fazer do lado dele (atendimento rápido no WhatsApp, vídeos, aprovações) para multiplicar o resultado.',
+        '4. Termine sempre com impacto e deixe marcada a próxima reunião (+45 dias).',
+      ],
+    },
+    ferramentasApoio: [
+      { id: 'meta_ads', nome: 'Biblioteca de Anúncios da Meta', url: 'https://www.facebook.com/ads/library/', resumo: 'Espionar anúncios ativos dos concorrentes locais e referências nacionais.' },
+      { id: 'google_trends', nome: 'Google Trends', url: 'https://trends.google.com.br/', resumo: 'Identificar sazonalidade e termos em alta no nicho do cliente.' },
+      { id: 'pagespeed', nome: 'PageSpeed Insights', url: 'https://pagespeed.web.dev/', resumo: 'Auditar velocidade, mobile e conversão do site/landing page.' },
+      { id: 'gmb', nome: 'Google Meu Negócio / Maps', url: 'https://www.google.com/maps', resumo: 'Checar nota média, avaliações, fotos e posicionamento local.' },
+      { id: 'answerthepublic', nome: 'AnswerThePublic / Dúvidas', url: 'https://answerthepublic.com/', resumo: 'Levantar dúvidas reais que o público pesquisa para virar roteiro de Reels.' },
     ],
   },
 };
@@ -591,10 +811,7 @@ Fica expressamente acordado entre as Partes que **somente os serviços, quantida
 Caso a **CONTRATANTE** remova a **CONTRATADA** das contas de anúncios sem autorização prévia por escrito, incorrerá automaticamente no vencimento antecipado de todas as parcelas vincendas até o término do contrato, acrescidas de **MULTA PENAL COMPENSATÓRIA IRREDUTÍVEL DE 30% (TRINTA POR CENTO) SOBRE O VALOR TOTAL GLOBAL DO CONTRATO**{{multaContaAnunciosTxt}}, sem prejuízo da cobrança de perdas e danos e lucros cessantes.
 
 {{n}}.3. Em caso de término regular deste contrato, todas as campanhas de tráfego pago ativas e sob gestão da **CONTRATADA** serão desativadas por esta, sendo vedada sua reativação ou cópia pela **CONTRATANTE** sem expressa autorização.` },
-  imagem: {
-    id: 'imagem', titulo: 'USO DE IMAGEM, VOZ E MARCA', texto: `{{n}}.1. A **CONTRATANTE** autoriza expressamente a **CONTRATADA**, em caráter gratuito e não exclusivo durante o período de prestação dos serviços, a utilizar sua marca comercial, logotipo, imagens, vídeos, fotografias, voz e depoimentos de seus porta-vozes e representantes exclusivamente para a criação, veiculação e impulsionamento dos anúncios e peças publicitárias contratadas (Art. 20 do Código Civil).
-
-{{n}}.2. A **CONTRATADA** fica autorizada a divulgar métricas de desempenho, cases de sucesso e resultados de crescimento obtidos (preservando dados estratégicos restritos e sigilosos) em seu portfólio institucional, redes sociais e apresentações comerciais.` },
+  imagem: IMAGE_CLAUSE,
   aditivos: {
     id: 'aditivos', titulo: 'ALTERAÇÕES, ADITIVOS E NOVOS SERVIÇOS', texto: `{{n}}.1. Qualquer alteração contratual que envolva ampliação de escopo, inclusão de novas plataformas de tráfego, acréscimo de verbas administradas, serviços extras de criação ou prorrogação de prazos deverá ser formalizada mediante **Termo Aditivo Contratual** devidamente assinado pelas Partes.` },
   autonomiaMei: {
@@ -770,6 +987,91 @@ const projetoRescisao = { id: 'rescisao', titulo: 'RESCISÃO', texto: `{{n}}.1. 
 
 {{n}}.3. A rescisão deste contrato por justa causa, nos termos da legislação aplicável, isenta a Parte inocente do pagamento de qualquer multa ou indenização.` };
 
+// ---------- Cláusulas específicas para Pacote Fechado por Evento / Prestação Única (ex.: Festa Queijos e Vinhos - Rotary Clube) ----------
+const eventoObjeto = {
+  id: 'objeto',
+  titulo: 'OBJETO DO CONTRATO E PACOTE FECHADO',
+  texto: `{{n}}.1. O presente contrato tem por objeto a prestação de serviços em regime de **PACOTE FECHADO E PRESTAÇÃO ÚNICA** de {{tipoServico}} pela **CONTRATADA** à **CONTRATANTE**, destinados exclusivamente ao projeto/evento **{{nomeEvento}}**, com realização/entrega final prevista para **{{dataEvento}}**{{origemProposta}}.
+
+{{n}}.2. Diferentemente dos contratos de assessoria mensal contínua, o presente instrumento regula um escopo global fechado com prazo determinado até a conclusão do evento/projeto indicado no item {{n}}.1.`,
+};
+
+const eventoPrazo = {
+  id: 'prazo',
+  titulo: 'PRAZO DETERMINADO ATÉ A DATA DO EVENTO',
+  texto: `{{n}}.1. O presente contrato entra em vigor na data de sua assinatura (ou em {{dataInicio}}) e vigorará por **prazo determinado até a data de realização do evento/entrega final ({{dataEvento}})**, encerrando-se automaticamente após a conclusão das entregas previstas no pacote fechado, sem renovação mensal automática.
+
+{{n}}.2. Estão incluídas até {{rodadasAjuste}} rodadas de ajustes por peça/material dentro do cronograma do evento. Alterações solicitadas fora do prazo hábil de produção ou após a aprovação final serão orçadas à parte.
+
+{{n}}.3. Caso a data do evento (**{{nomeEvento}}**) venha a ser adiada por decisão da **CONTRATANTE**, as Partes ajustarão novo cronograma mediante Termo Aditivo, mantendo-se inalteradas as obrigações financeiras já vencidas e os valores do pacote fechado, salvo se o adiamento superar 30 (trinta) dias e demandar nova produção de campanha.`,
+};
+
+const eventoPagamento = {
+  id: 'pagamento',
+  titulo: 'VALOR DO PACOTE FECHADO E CONDIÇÕES DE PAGAMENTO',
+  texto: `{{n}}.1. Pela execução integral do pacote fechado descrito na Cláusula {{ref:servicos}}, a **CONTRATANTE** pagará à **CONTRATADA** o valor global e fechado de **{{unicoTotalTxt}}**.
+
+{{n}}.2. **Forma e Cronograma de Pagamento:** {{condicaoPagamentoEvento}}{{dadosPix}}
+
+{{n}}.3. O atraso no pagamento de qualquer parcela ou etapa financeira facultará à **CONTRATADA** a suspensão imediata das entregas, campanhas e coberturas até a efetiva quitação, sem que isso configure inadimplemento da **CONTRATADA**.`,
+};
+
+const comissaoSucesso = {
+  id: 'comissaoSucesso',
+  titulo: 'DA REMUNERAÇÃO VARIÁVEL SOBRE GANHOS E RESULTADOS (COMISSÃO / TAXA DE SUCESSO)',
+  cond: 'comissao',
+  texto: `{{n}}.1. **Comissão sobre Ganhos / Resultados:** Além dos valores fixos pactuados neste instrumento, a **CONTRATANTE** pagará à **CONTRATADA**, a título de remuneração variável de performance (*taxa de sucesso*), o percentual de **{{comissaoPctTxt}}** incidente sobre **{{comissaoBaseTxt}}**, **{{comissaoRegraTxt}}**.
+
+{{n}}.2. **Apuração, Transparência e Pagamento:** Para fins de apuração transparente da base de cálculo descrita no item {{n}}.1, a **CONTRATANTE** compromete-se a disponibilizar à **CONTRATADA** o borderô financeiro, relatórios de vendas, prestação de contas ou demonstrativos oficiais de arrecadação/faturamento, devendo o pagamento da comissão apurada ser efetuado **{{comissaoPrazoTxt}}**.{{dadosPix}}`,
+};
+
+const eventoRompimento = {
+  id: 'rescisao',
+  titulo: 'TAXA DE ROMPIMENTO CONTRATUAL E CANCELAMENTO DO PACOTE FECHADO',
+  texto: `{{n}}.1. Por tratar-se de contratação em regime de **pacote fechado por evento/projeto com data certa ({{dataEvento}})**, que exige da **CONTRATADA** reserva prévia de agenda, mobilização imediata de equipe criativa e técnica, planejamento antecipado e bloqueio de capacidade operacional, aplica-se regra específica de rompimento, distinta dos contratos de prestação mensal.
+
+{{n}}.2. **Taxa de Rompimento por Iniciativa da CONTRATANTE:** Em caso de desistência, cancelamento do evento ou rompimento antecipado deste contrato por iniciativa da **CONTRATANTE** antes da data final ({{dataEvento}}), a **CONTRATANTE** pagará à **CONTRATADA**, a título de **TAXA DE ROMPIMENTO CONTRATUAL COMPENSATÓRIA (Cláusula Penal)**, o valor correspondente a **{{taxaRompimentoTxt}}**, além da retenção/pagamento integral das etapas, peças e serviços já executados ou iniciados até a data da formalização por escrito do cancelamento.
+
+{{n}}.3. Caso o rompimento ocorra nos últimos 15 (quinze) dias que antecedem a data do evento ({{dataEvento}}), quando o planejamento e a produção do pacote fechado já estiverem disponibilizados ou em fase final de veiculação/execução, será devido pela **CONTRATANTE** o valor integral (100%) do pacote contratado, descontados apenas os valores já efetivamente pagos.
+
+{{n}}.4. Em caso de rescisão imotivada por iniciativa exclusiva da **CONTRATADA**, esta restituirá à **CONTRATANTE**, no prazo de até 15 (quinze) dias úteis, os valores eventualmente recebidos correspondentes às entregas que não tiverem sido realizadas, sem incidência da taxa de rompimento sobre a **CONTRATANTE**.`,
+};
+
+// ---------- Audiovisual pontual (diárias de captação, vídeo institucional) ----------
+const avPrazo = { id: 'prazo', titulo: 'DATAS DE CAPTAÇÃO, ENTREGAS E REMARCAÇÃO', texto: `{{n}}.1. As captações serão realizadas nas datas e locais combinados entre as Partes e descritos na proposta comercial, e as entregas finais ocorrerão no prazo de {{prazoEntrega}}, contados da última captação.
+
+{{n}}.2. O material bruto será disponibilizado em pasta compartilhada. Na contratação com edição, estão incluídas até {{rodadasAjuste}} rodadas de ajustes por vídeo; ajustes adicionais ou mudanças de roteiro após a aprovação serão orçados à parte.
+
+{{n}}.3. Captações externas dependem de condições climáticas. Em caso de chuva forte ou condição que comprometa a segurança da equipe ou a qualidade do material, a captação será remarcada sem custo adicional, em data acordada entre as Partes.
+
+{{n}}.4. Cancelamentos ou remarcações solicitados pela **CONTRATANTE** com menos de 48 (quarenta e oito) horas de antecedência implicam a cobrança de 50% (cinquenta por cento) do valor da diária, a título de reserva de agenda e mobilização da equipe.` };
+
+const avPropriedade = { id: 'propriedade', titulo: 'DIREITOS SOBRE O MATERIAL E USO DE IMAGEM DE TERCEIROS', texto: `{{n}}.1. Após a quitação integral, a **CONTRATANTE** poderá utilizar livremente o material entregue (brutos e vídeos finais) em seus canais, campanhas e materiais institucionais, sem limite de tempo ou território.
+
+{{n}}.2. Os arquivos de projeto de edição permanecem com a **CONTRATADA**. A exibição em portfólio dependerá das autorizações específicas previstas na cláusula de imagem.
+
+{{n}}.3. Cabe à **CONTRATANTE** obter as autorizações de uso de imagem das pessoas filmadas ou fotografadas (alunos, colaboradores, convidados e participantes), respondendo por eventual reclamação de terceiros sobre a veiculação do material.` };
+
+// ---------- Consultoria, mentoria e treinamento ----------
+const consServicos = { id: 'servicos', titulo: 'DESCRIÇÃO DOS SERVIÇOS', texto: `{{n}}.1. Os serviços a serem prestados pela **CONTRATADA** incluem o seguinte escopo:
+[[TABELA_PLANO]]
+
+{{n}}.2. A consultoria tem caráter de orientação estratégica. A execução das ações recomendadas é de responsabilidade da **CONTRATANTE**, salvo quando contratada à parte com a **CONTRATADA**.
+
+{{n}}.3. Demandas fora do escopo descrito no item {{n}}.1 serão orçadas à parte e só executadas após a aprovação prévia, por escrito, do orçamento pela **CONTRATANTE**.` };
+
+const consSessoes = { id: 'sessoes', titulo: 'ENCONTROS, REMARCAÇÕES E FALTAS', texto: `{{n}}.1. Os encontros, sessões de mentoria ou turmas de treinamento serão realizados de forma presencial ou online, em datas e horários combinados entre as Partes, com pauta enviada previamente pela **CONTRATADA**.
+
+{{n}}.2. Encontros podem ser remarcados com até 24 (vinte e quatro) horas de antecedência, sem custo. Faltas ou cancelamentos sem esse aviso serão considerados como encontro realizado.
+
+{{n}}.3. Encontros não utilizados dentro do mês de referência não são cumulativos para os meses seguintes, salvo acordo por escrito entre as Partes.` };
+
+const consMaterial = { id: 'propriedade', titulo: 'MATERIAL DIDÁTICO E METODOLOGIA', texto: `{{n}}.1. Os materiais de apoio entregues (planilhas, roteiros, scripts e apresentações) podem ser usados pela **CONTRATANTE** internamente, na sua operação e com a sua equipe.
+
+{{n}}.2. A metodologia, os modelos e os materiais da **CONTRATADA** continuam de propriedade dela, sendo vedada a sua revenda, reprodução comercial ou aplicação em treinamentos para terceiros sem autorização por escrito.` };
+
+const pagamentoUnico = { ...projetoPagamento, id: 'pagamentoUnico', cond: 'unico' };
+
 const mk = (c) => ({ ...c, ativo: c.ativoPadrao !== false });
 
 export const DEFAULT_MODELOS = [
@@ -781,7 +1083,7 @@ export const DEFAULT_MODELOS = [
     tipoServico: 'marketing digital, produção de conteúdo e gestão de tráfego',
     preambulo: PREAMBULO,
     fecho: FECHO,
-    clausulas: [C.objeto, C.servicos, C.prazo, C.kickoff, C.pagamento, C.pontualidade, C.avulsos, C.quitacao, C.propriedade, C.imagem, C.exclusao, C.rescisao, C.campanhas, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
+    clausulas: [C.objeto, C.servicos, C.prazo, C.kickoff, C.pagamento, C.pontualidade, comissaoSucesso, C.avulsos, C.quitacao, C.propriedade, C.imagem, C.exclusao, C.rescisao, C.campanhas, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
   },
   {
     id: 'contrato_trafego',
@@ -791,7 +1093,7 @@ export const DEFAULT_MODELOS = [
     tipoServico: 'gestão estratégica de tráfego pago, análise de dados e otimização de conversões',
     preambulo: PREAMBULO,
     fecho: FECHO,
-    clausulas: [C.objeto, C.servicos, C.prazo, C.kickoff, C.pagamento, C.pontualidade, C.quitacao, C.propriedade, C.imagem, C.exclusao, C.rescisao, C.campanhas, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
+    clausulas: [C.objeto, C.servicos, C.prazo, C.kickoff, C.pagamento, C.pontualidade, comissaoSucesso, C.quitacao, C.propriedade, C.imagem, C.exclusao, C.rescisao, C.campanhas, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
   },
   {
     id: 'contrato_growth_v4',
@@ -801,7 +1103,7 @@ export const DEFAULT_MODELOS = [
     tipoServico: 'assessoria estratégica de vendas, growth marketing e tráfego multicanal',
     preambulo: PREAMBULO,
     fecho: FECHO,
-    clausulas: [C.objeto, C.servicos, C.prazo, C.kickoff, C.pagamento, C.pontualidade, C.quitacao, C.propriedade, C.imagem, C.exclusao, C.rescisao, C.campanhas, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
+    clausulas: [C.objeto, C.servicos, C.prazo, C.kickoff, C.pagamento, C.pontualidade, comissaoSucesso, C.quitacao, C.propriedade, C.imagem, C.exclusao, C.rescisao, C.campanhas, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
   },
   {
     id: 'contrato_audiovisual',
@@ -811,7 +1113,7 @@ export const DEFAULT_MODELOS = [
     tipoServico: 'produção audiovisual, captação presencial de vídeo e fotos e edição de Reels',
     preambulo: PREAMBULO,
     fecho: FECHO,
-    clausulas: [C.objeto, C.servicos, C.prazo, C.kickoff, C.pagamento, C.pontualidade, C.avulsos, C.quitacao, C.propriedade, C.imagem, C.exclusao, C.rescisao, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
+    clausulas: [C.objeto, C.servicos, C.prazo, C.kickoff, C.pagamento, C.pontualidade, comissaoSucesso, C.avulsos, C.quitacao, C.propriedade, C.imagem, C.exclusao, C.rescisao, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
   },
   {
     id: 'contrato_design_full',
@@ -821,7 +1123,7 @@ export const DEFAULT_MODELOS = [
     tipoServico: 'design gráfico contínuo, criação visual e peças publicitárias',
     preambulo: PREAMBULO,
     fecho: FECHO,
-    clausulas: [C.objeto, C.servicos, C.prazo, C.kickoff, C.pagamento, C.pontualidade, C.quitacao, C.propriedade, C.imagem, C.exclusao, C.rescisao, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
+    clausulas: [C.objeto, C.servicos, C.prazo, C.kickoff, C.pagamento, C.pontualidade, comissaoSucesso, C.quitacao, C.propriedade, C.imagem, C.exclusao, C.rescisao, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
   },
   {
     id: 'projeto',
@@ -831,7 +1133,47 @@ export const DEFAULT_MODELOS = [
     tipoServico: 'criação e design',
     preambulo: PREAMBULO,
     fecho: FECHO,
-    clausulas: [C.objeto, { ...C.servicos, texto: C.servicos.texto.split('\n{{n}}.3.')[0].replace(/\n- Responder mensagens[^\n]*/, '') }, projetoPrazo, projetoPagamento, C.quitacao, projetoPropriedade, C.imagem, projetoRescisao, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.lgpd, C.assinaturaEletronica].map(mk),
+    clausulas: [C.objeto, { ...C.servicos, texto: C.servicos.texto.split('\n{{n}}.3.')[0].replace(/\n- Responder mensagens[^\n]*/, '') }, projetoPrazo, projetoPagamento, comissaoSucesso, C.quitacao, projetoPropriedade, C.imagem, projetoRescisao, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.lgpd, C.assinaturaEletronica].map(mk),
+  },
+  {
+    id: 'pacote_evento',
+    categoria: 'cliente',
+    nome: 'Pacote Fechado por Evento / Prestação Única (com Taxa de Rompimento)',
+    tituloContrato: 'Contrato de Prestação de Serviços em Pacote Fechado por Evento',
+    tipoServico: 'marketing digital, divulgação, criação visual, audiovisual e assessoria para evento',
+    preambulo: PREAMBULO,
+    fecho: FECHO,
+    clausulas: [eventoObjeto, C.servicos, eventoPrazo, eventoPagamento, comissaoSucesso, eventoRompimento, C.quitacao, projetoPropriedade, C.imagem, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.lgpd, C.assinaturaEletronica].map(mk),
+  },
+  {
+    id: 'audiovisual_pontual',
+    categoria: 'cliente',
+    nome: 'Audiovisual pontual (diárias de captação, vídeo institucional)',
+    tituloContrato: 'Contrato de Prestação de Serviços de Produção Audiovisual',
+    tipoServico: 'produção audiovisual, captação de vídeo e fotos e edição',
+    preambulo: PREAMBULO,
+    fecho: FECHO,
+    clausulas: [C.objeto, { ...C.servicos, texto: C.servicos.texto.split('\n{{n}}.3.')[0].replace('no escopo mensal contratado', 'no escopo contratado') }, avPrazo, projetoPagamento, comissaoSucesso, C.quitacao, avPropriedade, C.imagem, projetoRescisao, C.aditivos, C.disputas, C.foro, C.limitacao, C.confidencialidade, C.forca, C.independencia, C.alteracoes, C.integridade, C.lgpd, C.assinaturaEletronica].map(mk),
+  },
+  {
+    id: 'consultoria',
+    categoria: 'cliente',
+    nome: 'Consultoria, mentoria e treinamento',
+    tituloContrato: 'Contrato de Prestação de Serviços de Consultoria e Treinamento',
+    tipoServico: 'consultoria, mentoria e treinamento em marketing e vendas',
+    preambulo: PREAMBULO,
+    fecho: FECHO,
+    clausulas: [C.objeto, consServicos, consSessoes, C.prazo, C.pagamento, pagamentoUnico, C.pontualidade, C.quitacao, consMaterial, C.confidencialidade, projetoRescisao, C.aditivos, C.disputas, C.foro, C.limitacao, C.forca, C.independencia, C.alteracoes, C.integridade, C.reajuste, C.lgpd, C.assinaturaEletronica].map(mk),
+  },
+  {
+    id: 'contrato_livre',
+    categoria: 'cliente',
+    nome: 'Contrato Personalizado / Livre (Qualquer Contrato ou Upload)',
+    tituloContrato: 'Contrato Particular de Prestação de Serviços',
+    tipoServico: 'prestação de serviços especializados',
+    preambulo: PREAMBULO,
+    fecho: FECHO,
+    clausulas: [C.objeto, C.servicos, projetoPrazo, projetoPagamento, comissaoSucesso, eventoRompimento, C.quitacao, C.foro, C.assinaturaEletronica].map(mk),
   },
   {
     id: 'colaborador_mei',
@@ -865,6 +1207,28 @@ export const DEFAULT_MODELOS = [
     clausulas: [C.aditivoObjeto, C.pagamento, C.disputas, C.foro, C.assinaturaEletronica].map(mk),
   },
 ];
+
+// Modelos médicos reutilizam condições comerciais e acrescentam revisão técnica explícita.
+for (const [id, base, nome] of [
+  ['medico_recorrente', 'recorrente', 'Marketing médico — acompanhamento recorrente'],
+  ['medico_pontual', 'projeto', 'Marketing médico — projeto pontual'],
+]) {
+  const source = DEFAULT_MODELOS.find(model => model.id === base) || DEFAULT_MODELOS.find(model => model.id === 'audiovisual_pontual');
+  const model = structuredClone(source);
+  Object.assign(model, {
+    id, nome, tituloContrato: 'Contrato de Prestação de Serviços de Marketing Médico',
+    tipoServico: base === 'recorrente'
+      ? 'marketing médico, conteúdo e gestão de mídia, conforme o escopo contratado'
+      : 'planejamento e produção de comunicação para serviços médicos, conforme o escopo contratado',
+  });
+  model.clausulas.splice(Math.max(0, model.clausulas.findIndex(c => c.id === 'foro')), 0, mk(MEDICAL_CLAUSE));
+  DEFAULT_MODELOS.push(model);
+}
+for (const model of DEFAULT_MODELOS.filter(m => m.categoria === 'cliente' && !['aditivo','contrato_livre'].includes(m.id))) {
+  model.clausulas.splice(Math.max(0, model.clausulas.findIndex(c => c.id === 'foro')), 0, mk(DELIVERY_CLAUSE));
+}
+
+DEFAULT_MODELOS.push(...revisedModels(DEFAULT_MODELOS), EMPLOYMENT_MODEL);
 
 export const DEFAULT_COLABORADORES = [
   {

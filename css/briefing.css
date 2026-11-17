@@ -1,0 +1,154 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at top right, #25473b, transparent 65%), #0b1417;
+  color: #ecf3ef;
+  font-family: system-ui, sans-serif;
+  min-height: 100vh;
+}
+main {
+  max-width: 760px;
+  margin: auto;
+  padding: 64px 24px;
+}
+h1 {
+  font-size: clamp(26px, 4vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  margin: 24px 0;
+}
+p {
+  line-height: 1.7;
+  color: #c0d2c8;
+}
+.brand {
+  letter-spacing: 0.18em;
+  font-size: 12px;
+  color: #7cf5b4;
+  margin-bottom: 32px;
+}
+.caption {
+  font-size: 13px;
+  color: #a9c3b5;
+}
+progress {
+  width: 100%;
+  height: 5px;
+  accent-color: #7cf5b4;
+  margin: 20px 0;
+}
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  background: #15262a;
+  border: 1px solid #527363;
+  border-radius: 10px;
+  padding: 18px;
+  width: 100%;
+  line-height: 1.6;
+}
+select option {
+  background: #15262a;
+}
+textarea {
+  resize: vertical;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  padding: 13px 20px;
+  border-radius: 8px;
+  border: 1px solid #527363;
+  background: transparent;
+  color: inherit;
+}
+button[type='submit'] {
+  background: #7cf5b4;
+  color: #0b2517;
+  font-weight: 700;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 32px;
+}
+:focus-visible {
+  outline: 3px solid #7cf5b4;
+  outline-offset: 4px;
+}
+#error {
+  color: #ffb7a9;
+}
+label {
+  line-height: 1.7;
+  display: block;
+}
+input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  margin-right: 10px;
+}
+
+/* Identidade publicada junto da versão do formulário. */
+body {
+  background: var(--form-background, #0b1417);
+  font-family: var(--form-font, system-ui, sans-serif);
+}
+.ff-custom-logo {
+  max-width: 240px;
+  max-height: 64px;
+  object-fit: contain;
+  display: block;
+}
+.ff-brand {
+  font-family: var(--form-font, system-ui, sans-serif) !important;
+  color: var(--form-accent, #ceff66) !important;
+  font-weight: 800 !important;
+  font-size: 22px !important;
+  letter-spacing: -0.04em !important;
+}
+.ff-start,
+.ff-welcome button,
+.ff-choice.is-selected,
+.ff-choice[aria-checked='true'],
+button[type='submit'] {
+  background: var(--form-accent, #ceff66) !important;
+  color: #0a1208 !important;
+  border-color: var(--form-accent, #ceff66) !important;
+}
+.intake-progress {
+  accent-color: var(--form-accent, #ceff66);
+}
+progress::-webkit-progress-value {
+  background: var(--form-accent, #ceff66);
+}
+progress::-moz-progress-bar {
+  background: var(--form-accent, #ceff66);
+}
+.ff-question-number,
+.ff-success-check,
+.ff-welcome .caption {
+  color: var(--form-accent, #ceff66) !important;
+}
+body {
+  color: var(--form-ink, #ecf3ef);
+}
+.ff-welcome h1,
+#question-title {
+  color: var(--form-ink, #ecf3ef);
+}
+.ff-start,
+.ff-welcome button,
+button[type='submit'] {
+  color: var(--form-accent-ink, #0a1208) !important;
+}

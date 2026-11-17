@@ -9,21 +9,31 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Allison&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito:ital,wght@0,300;0,400;0,600;0,700;0,800;1,400&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/onboarding.css">
   <link rel="stylesheet" href="css/doc.css">
   <link rel="stylesheet" href="css/proposta.css">
+  <link rel="stylesheet" href="css/form-experience.css">
+  <link rel="stylesheet" href="css/intake-premium.css">
+  <link rel="stylesheet" href="css/editorial-premium.css">
+  <link rel="stylesheet" href="css/workshop.css">
+  <link rel="stylesheet" href="css/personalizacao.css">
+  <link rel="stylesheet" href="css/email.css">
+  <link rel="stylesheet" href="css/meeting-operations.css">
+  <link rel="stylesheet" href="css/access.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 </head>
 <body>
-  <div class="app">
+  <div class="app" hidden>
     <aside class="side" id="side">
       <a class="side-brand" href="#/painel" id="side-logo"></a>
       <nav class="side-nav" id="side-nav"></nav>
       <div class="side-foot">
         <span class="save-dot" id="save-state">Tudo salvo</span>
         <span class="side-slogan">Fizgo Let's go!</span>
+        <div class="access-session" id="access-session"></div>
       </div>
     </aside>
     <main id="main" class="main"></main>

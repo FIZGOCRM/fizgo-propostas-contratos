@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fluxo de e-mails · Resend</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        background: #f2f5f5;
+        color: #233c42;
+        font:
+          16px/1.7 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1000px;
+        margin: auto;
+        padding: 48px 24px;
+      }
+      header {
+        background: #233c42;
+        color: white;
+        padding: 36px;
+        border-radius: 14px;
+      }
+      header small {
+        color: #9aefb7;
+        letter-spacing: 0.12em;
+      }
+      h1 {
+        font-size: 38px;
+        line-height: 1.15;
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        margin-top: 34px;
+        font-size: 23px;
+      }
+      a {
+        color: #246f59;
+      }
+      header a {
+        color: #c4f6d7;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+      .card {
+        background: white;
+        border: 1px solid #d4dfdd;
+        border-radius: 12px;
+        padding: 24px;
+      }
+      .note {
+        padding: 22px;
+        background: #e4eeeb;
+        border-left: 3px solid #6f9f8c;
+        margin: 28px 0;
+      }
+      .flow {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin: 28px 0;
+      }
+      .flow span {
+        background: white;
+        border: 1px solid #d4dfdd;
+        border-radius: 10px;
+        padding: 12px 16px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      li {
+        margin: 10px 0;
+      }
+      code {
+        overflow-wrap: anywhere;
+        background: #e8efed;
+        padding: 2px 5px;
+        border-radius: 4px;
+      }
+      footer {
+        border-top: 1px solid #cbd9d5;
+        margin-top: 40px;
+        padding-top: 20px;
+        font-size: 13px;
+      }
+      @media (max-width: 700px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        h1 {
+          font-size: 29px;
+        }
+        header {
+          padding: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <small>AUTOMAÇÃO DE ENTRADA DE CLIENTES</small>
+        <h1>Do formulário concluído ao aviso de entrega.</h1>
+        <p>Configure o Resend, personalize as mensagens e acompanhe cada etapa no sistema.</p>
+        <a href="../#/emails">Abrir E-mails e automações →</a>
+      </header>
+      <div class="flow" aria-label="Fluxo de envio">
+        <span>1. Cadastro concluído</span> → <span>2. Fila no servidor</span> →
+        <span>3. Resend</span> → <span>4. Histórico de entrega</span>
+      </div>
+      <div class="note">
+        A integração inicia pausada e sem credenciais. Nenhum envio real foi validado nesta
+        implementação: os testes utilizam transporte simulado e endereços fictícios.
+      </div>
+      <h2>Conectar e ativar</h2>
+      <ol>
+        <li>
+          No <a href="https://resend.com/domains" target="_blank" rel="noopener">Resend</a>,
+          adicione e verifique o domínio que será usado no remetente.
+        </li>
+        <li>
+          Crie uma chave em
+          <a href="https://resend.com/api-keys" target="_blank" rel="noopener">API Keys</a>. Em
+          <strong>E-mails e automações → Integração</strong>, cadastre a chave e o remetente, por
+          exemplo <code>Sua empresa &lt;avisos@seudominio.com.br&gt;</code>. A chave deve permitir
+          enviar pelo domínio escolhido.
+        </li>
+        <li>
+          Confira o destino interno: <strong>suporte@fizgodigital.com.br</strong>. Cada formulário
+          mantém o destinatário registrado quando foi publicado; alterações no padrão se aplicam a
+          novos formulários. Links já enviados precisam de uma nova versão para mudar esse destino.
+        </li>
+        <li>
+          Personalize o nome, a cor da empresa, o endereço para respostas e, opcionalmente, a URL do
+          sistema para o botão interno.
+        </li>
+        <li>
+          Informe um destinatário no bloco <strong>Teste de envio</strong> e clique em
+          <strong>Enviar e-mail de teste</strong>. Esse envio explícito salva a configuração,
+          preserva o estado de ativação anterior e processa somente o teste.
+        </li>
+        <li>
+          Revise o fluxo, marque <strong>Ativar o processamento automático da fila</strong> e salve.
+          Isso também libera os avisos pendentes que atendam às regras atuais.
+        </li>
+      </ol>
+      <div class="grid">
+        <section class="card">
+          <h2>Fluxo e mensagens</h2>
+          <p>
+            O gatilho é a conclusão do formulário de entrada, tanto pelo link público quanto pelo
+            preenchimento local da equipe. Salvar um rascunho não dispara e-mails.
+          </p>
+          <p>
+            O aviso para a equipe vem habilitado. A confirmação ao cliente é opcional e começa
+            desabilitada. Ela usa o e-mail do bloco padrão
+            <strong>Responsável pelo projeto</strong>, campo
+            <code>cadastro_responsavel.email</code>. Preserve esse identificador ao personalizar o
+            formulário.
+          </p>
+          <p>
+            Adicione até 12 etapas e escolha equipe ou cliente, assunto, mensagem e espera de até 14
+            dias. A espera é contada desde a conclusão do formulário, independentemente da ordem
+            visual das etapas. Use <code>{cliente}</code> e <code>{empresa}</code>.
+          </p>
+          <p>
+            A prévia utiliza um cliente fictício e não envia mensagem. O conteúdo é registrado ao
+            criar o aviso; editar o texto afeta novos avisos. Desativar ou remover uma etapa pausa
+            seus envios ainda na fila.
+          </p>
+        </section>
+        <section class="card">
+          <h2>Histórico e falhas</h2>
+          <p>
+            O histórico mostra as últimas 100 mensagens, destinatário, tentativas, horário e
+            identificador do provedor. Atualiza a cada 20 segundos e permite filtrar, consultar
+            entrega e cancelar mensagens ainda não processadas.
+          </p>
+          <p>
+            <strong>Aceito pelo provedor</strong> significa que a API recebeu o envio.
+            <strong>Entregue ao servidor de destino</strong> é uma confirmação posterior; não
+            garante leitura ou caixa de entrada.
+          </p>
+          <p>
+            Falhas temporárias recebem até cinco tentativas com espera progressiva e proteção de
+            duplicatas. Falhas definitivas ficam registradas. Sem e-mail válido do responsável, a
+            etapa para o cliente é marcada como não executada; o cadastro e o aviso interno
+            continuam preservados.
+          </p>
+          <p>
+            Uma devolução, reclamação ou supressão informada pelo Resend interrompe as mensagens que
+            já estavam pendentes para aquele endereço. Novos cadastros continuam sujeitos à
+            validação do próprio provedor.
+          </p>
+        </section>
+      </div>
+      <h2>Receber as confirmações do Resend</h2>
+      <ol>
+        <li>
+          Disponibilize o servidor em uma URL pública HTTPS, por hospedagem ou túnel configurado
+          para o app. O endereço <code>localhost</code> não é acessível pelo Resend. O painel
+          administrativo permanece restrito ao acesso local.
+        </li>
+        <li>
+          Em Webhooks no Resend, cadastre
+          <code>https://seu-dominio.com/api/email/resend/webhook</code>. Ative
+          <code>email.sent</code>, <code>email.delivered</code>,
+          <code>email.delivery_delayed</code>, <code>email.bounced</code>,
+          <code>email.complained</code>, <code>email.failed</code> e <code>email.suppressed</code>.
+        </li>
+        <li>
+          Copie o segredo de assinatura <code>whsec_…</code> para o campo correspondente na
+          integração e salve. O sistema valida a assinatura sobre o corpo original, a data e a
+          identificação do evento antes de aceitar atualizações.
+        </li>
+      </ol>
+      <p>
+        Sem webhook, o botão <strong>Consultar entrega</strong> busca o estado diretamente na API.
+        Essa consulta exige uma chave com permissão de leitura; uma chave restrita a envio pode ser
+        recusada nessa operação. Os eventos de abertura e clique são aceitos caso você opte por
+        ativá-los no Resend; não são necessários ao fluxo.
+      </p>
+      <h2>Persistência e operação</h2>
+      <p>
+        Fila, histórico e eventos ficam no SQLite privado dos formulários. As credenciais ficam no
+        arquivo privado <code>.private/mail-settings.json</code>, com permissão de acesso somente ao
+        usuário do servidor; também é possível iniciar a configuração pelas variáveis do arquivo
+        <code>.env.example</code>. Esses arquivos não são servidos pelo site nem integram o backup
+        do navegador. Proteja o acesso ao computador e o backup da pasta privada, que não é
+        criptografada pelo app.
+      </p>
+      <p>
+        As mensagens não anexam a ficha, logos ou outros arquivos, nem incluem respostas pessoais do
+        cadastro. O aviso interno pode conter um botão para abrir a entrada de clientes. A
+        configuração de e-mail pertence à instalação atual; não há isolamento de múltiplas empresas
+        por conta.
+      </p>
+      <p>
+        O servidor precisa ficar em execução para processar a fila, verificada a cada 30 segundos.
+        Uma interrupção é recuperada na próxima inicialização. A primeira tentativa congela
+        destinatário, remetente e conteúdo; as seguintes reutilizam a mesma chave de idempotência.
+        Após 23 horas da primeira tentativa ou mudança de provedor, o envio exige conferência para
+        evitar repetição fora da janela de proteção de 24 horas do Resend.
+      </p>
+      <p>
+        Para validar o fluxo completo com dados reais: configure a conta, envie um teste ao seu
+        próprio endereço, confira a chegada e os eventos no histórico, depois conclua um formulário
+        de teste. Não compartilhe a chave da API pelo chat.
+      </p>
+      <footer>
+        Implementação baseada na documentação oficial:
+        <a href="https://resend.com/docs/api-reference/emails/send-email">envio de e-mail</a>,
+        <a href="https://resend.com/docs/dashboard/emails/idempotency-keys">idempotência</a>,
+        <a href="https://resend.com/docs/api-reference/emails/retrieve-email">consulta de estado</a
+        >, <a href="https://resend.com/docs/webhooks/event-types">eventos</a> e
+        <a href="https://docs.svix.com/receiving/verifying-payloads/how-manual"
+          >verificação de assinatura</a
+        >.
+      </footer>
+    </main>
+  </body>
+</html>

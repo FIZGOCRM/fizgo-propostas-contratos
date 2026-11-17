@@ -4,12 +4,16 @@ import { ICON } from '../icons.js';
 import { esc, uid, clone, toast, fileToDataURL, download, today } from '../util.js';
 import { bind, field, inp, money, numIn, sw, confirmDialog } from '../ui.js';
 import { textoAviso } from '../calc.js';
-import { logoSVG, BRAND } from '../logo.js';
+import { documentLogo } from '../logo.js';
+import { safeLogoSource } from '../branding.js';
+import { renderPersonalization } from './personalizacao.js';
+import * as Emails from './emails.js';
+import * as Access from './access.js';
 import { refreshChrome } from '../app.js';
 import { carregarExemplos } from '../exemplos.js';
 import { testarConexao, servidorDisponivel } from '../autentique.js';
 
-const ABAS = [['empresa', 'Agência & logo'], ['regras', 'Regras comerciais'], ['avisos', 'Avisos'], ['textos', 'Textos da proposta'], ['mensagens', 'Mensagens WhatsApp'], ['autentique', 'Autentique'], ['modelos', 'Modelos de contrato'], ['dados', 'Backup']];
+const ABAS = [['empresa', 'Agência & logo'], ['personalizacao','Personalização'], ['acesso','Senha e acesso'], ['email','E-mails e Resend'], ['regras', 'Regras comerciais'], ['avisos', 'Avisos'], ['textos', 'Textos da proposta'], ['mensagens', 'Mensagens WhatsApp'], ['autentique', 'Autentique'], ['modelos', 'Modelos de contrato'], ['dados', 'Backup']];
 
 export function render(main, abaInicial) {
   let aba = ABAS.find((a) => a[0] === abaInicial) ? abaInicial : 'empresa';
@@ -19,11 +23,11 @@ export function render(main, abaInicial) {
     <div id="out"></div>`;
   const out = main.querySelector('#out');
   const st = store.state;
-  const save = () => store.save();
+  const save = () => {store.save();refreshChrome();};
 
   const empresa = () => {
     const e = st.settings.empresa;
-    const prev = (k, dark) => e[k] ? `<img src="${e[k]}">` : (dark ? logoSVG({ altura: 48 }) : logoSVG({ cor: BRAND.teal, altura: 48 }));
+    const prev = (k, dark) => safeLogoSource(e[k]) ? `<img src="${esc(e[k])}" alt="${esc(e.nomeFantasia)}">` : documentLogo(st.settings,{variant:dark?'claro':'escuro',altura:48});
     out.innerHTML = `<div class="grid g2" style="align-items:start">
       <div class="card"><div class="card-h"><h3>Dados da agência (CONTRATADA)</h3></div><div class="fgrid">
         ${field('Nome fantasia', inp('nomeFantasia'), 'c6')}${field('Razão social', inp('razaoSocial'), 'c6')}
@@ -37,7 +41,7 @@ export function render(main, abaInicial) {
         ${field('Slogan (capa da proposta)', inp('slogan'), 'c12')}
       </div></div>
       <div class="card"><div class="card-h"><h3>Logo</h3></div>
-        <p class="small muted" style="margin-top:0">O sistema já usa uma versão vetorial da marca Fizgo Digital. Se quiser usar o arquivo oficial, envie em PNG/SVG com fundo transparente.</p>
+        <p class="small muted" style="margin-top:0">Envie a marca da sua empresa. As áreas usam estes arquivos como padrão; logos específicos podem ser definidos em Personalização.</p><a class="btn btn-sm" href="#/config/personalizacao">Personalizar todas as áreas</a>
         <div class="field" style="margin-bottom:14px"><label>Versão para fundo escuro (capa)</label><div class="logo-up"><div class="lg-prev dark">${prev('logoParaFundoEscuro', true)}</div><div style="display:flex;flex-direction:column;gap:6px"><label class="btn btn-sm">${ICON.upload} Enviar<input type="file" accept="image/*" data-logo="logoParaFundoEscuro" hidden></label>${e.logoParaFundoEscuro ? '<button class="btn btn-sm btn-danger" data-rmlogo="logoParaFundoEscuro">Usar padrão</button>' : ''}</div></div></div>
         <div class="field"><label>Versão para fundo claro (páginas e contrato)</label><div class="logo-up"><div class="lg-prev">${prev('logoParaFundoClaro', false)}</div><div style="display:flex;flex-direction:column;gap:6px"><label class="btn btn-sm">${ICON.upload} Enviar<input type="file" accept="image/*" data-logo="logoParaFundoClaro" hidden></label>${e.logoParaFundoClaro ? '<button class="btn btn-sm btn-danger" data-rmlogo="logoParaFundoClaro">Usar padrão</button>' : ''}</div></div></div>
       </div></div>`;
@@ -45,7 +49,8 @@ export function render(main, abaInicial) {
     out.querySelectorAll('[data-logo]').forEach((i) => i.onchange = async () => {
       const f = i.files[0]; if (!f) return;
       if (f.size > 1.5 * 1024 * 1024) return toast('Use uma imagem de até 1,5 MB.', 'err');
-      e[i.dataset.logo] = await fileToDataURL(f); save(); refreshChrome(); empresa(); toast('Logo atualizado!');
+      const source=await fileToDataURL(f);if(!safeLogoSource(source))return toast('Use PNG, JPEG, WebP ou SVG válido.','err');
+      e[i.dataset.logo] = source; save(); refreshChrome(); empresa(); toast('Logo atualizado!');
     });
     out.querySelectorAll('[data-rmlogo]').forEach((b) => b.onclick = () => { e[b.dataset.rmlogo] = null; save(); refreshChrome(); empresa(); });
   };
@@ -144,10 +149,9 @@ export function render(main, abaInicial) {
         ${field('Lembrete automático para quem não assinou', '<select class="in" data-bind="lembrete"><option value="">Sem lembrete</option><option value="DAILY">Todo dia</option><option value="WEEKLY">Toda semana</option></select>', 'c12')}
         ${field('Mensagem no e-mail do Autentique', '<textarea class="in" rows="4" data-bind="mensagem"></textarea>', 'c12')}
       </div>
-      <div class="note info">${ICON.sparkle}<span>Quem assina: o contratante (pelo link que você manda no WhatsApp, ou como escolher acima), a Fizgo (${esc(st.settings.empresa.email)}) e as testemunhas que tiverem e-mail. Quando todos assinam, o contrato vira "Assinado" sozinho e a via assinada é guardada.</span></div></div></div>`;
+      <div class="note info">${ICON.sparkle}<span>Quem assina: o contratante (pelo link que você manda no WhatsApp, ou como escolher acima), a sua empresa (${esc(st.settings.empresa.email)}) e as testemunhas que tiverem e-mail. Quando todos assinam, o contrato vira "Assinado" sozinho e a via assinada é guardada.</span></div></div></div>`;
     bind(out, A, save);
     const srv = out.querySelector('#srv');
-    if (!(await servidorDisponivel())) srv.innerHTML = `<div class="note" style="margin-bottom:12px">${ICON.alert}<span>Para conectar ao Autentique, abra o sistema pelo servidor da Fizgo: no Terminal, dentro da pasta, rode <b class="mono">python3 server.py</b> (em vez de "python3 -m http.server").</span></div>`;
     out.querySelector('[data-act="testar"]').onclick = async (e) => {
       const res = out.querySelector('#teste-res');
       const btn = e.currentTarget;
@@ -157,13 +161,14 @@ export function render(main, abaInicial) {
       catch (err) { res.innerHTML = `<span style="color:var(--red);font-weight:700">${esc(err.message)}</span>`; }
       btn.disabled = false;
     };
+    if (!(await servidorDisponivel()) && srv.isConnected) srv.innerHTML = `<div class="note" style="margin-bottom:12px">${ICON.alert}<span>Para conectar ao Autentique, abra o sistema pelo servidor do sistema: no Terminal, dentro da pasta, rode <b class="mono">python3 server.py</b> (em vez de "python3 -m http.server").</span></div>`;
   };
 
   let modeloId = st.modelos[0].id;
   const modelos = () => {
     const m = st.modelos.find((x) => x.id === modeloId);
     out.innerHTML = `<div class="card"><div class="card-h"><div class="seg">${st.modelos.map((x) => `<button data-m="${x.id}" class="${x.id === modeloId ? 'on' : ''}">${esc(x.nome)}</button>`).join('')}</div>
-        <button class="btn btn-sm btn-ghost" data-act="reset">${ICON.refresh} Restaurar padrão Fizgo</button></div>
+        <button class="btn btn-sm btn-ghost" data-act="reset">${ICON.refresh} Restaurar modelo inicial</button></div>
       <div class="note info" style="margin-bottom:12px">${ICON.sparkle}<span>Edições aqui valem para os próximos contratos. Variáveis: {{mensalidadeTxt}}, {{mensalidadeCheiaTxt}}, {{kickoffValor}}, {{prazoMeses}}, {{dataInicio}}, {{foroCidade}}… e {{n}} / {{ref:pagamento}} para numeração.</span></div>
       <div class="fgrid" style="margin-bottom:14px">${field('Título do contrato', inp('tituloContrato'), 'c6')}${field('Tipo de serviço (cláusula objeto)', inp('tipoServico'), 'c6')}${field('Preâmbulo (partes)', '<textarea class="in" rows="5" data-bind="preambulo"></textarea>', 'c12')}</div>
       ${m.clausulas.map((cl, i) => `<details class="clause" data-i="${i}"><summary class="clause-h"><span class="num">${i + 1}</span><span class="t">${esc(cl.titulo)}${cl.cond ? ` <span class="chip" style="margin-left:6px">só se ${cl.cond}</span>` : ''}</span></summary>
@@ -204,12 +209,20 @@ export function render(main, abaInicial) {
         const data = JSON.parse(await f.text());
         if (!data.settings || !Array.isArray(data.propostas)) throw new Error('formato');
         if (!(await confirmDialog('Importar este backup vai substituir todos os dados atuais. Continuar?', { ok: 'Importar', danger: true }))) return;
-        const token = st.settings.autentique?.token; await store.replace(data); if (token && !store.state.settings.autentique.token) { store.state.settings.autentique.token = token; store.save(); } refreshChrome(); toast('Backup importado!');
-      } catch { toast('Arquivo de backup inválido.', 'err'); }
+        const token = st.settings.autentique?.token;
+        if (token && !data.settings.autentique?.token) data.settings.autentique = { ...data.settings.autentique, token };
+        await store.replace(data);
+        refreshChrome();
+        render(main, 'dados');
+        toast('Backup importado!');
+      } catch (error) { toast(error.message || 'Não foi possível importar o backup.', 'err'); }
     };
   };
 
-  const FN = { empresa, regras, avisos, textos, mensagens, autentique, modelos, dados };
+  const personalizacao=()=>renderPersonalization(out,st.settings,refreshChrome);
+  const email=()=>Emails.render(out);
+  const acesso=()=>Access.render(out,()=>aba==='acesso');
+  const FN = { empresa, personalizacao, acesso, email, regras, avisos, textos, mensagens, autentique, modelos, dados };
   const show = (k) => { aba = k; out.oninput = out.onchange = out.onclick = null; main.querySelectorAll('#seg button').forEach((b) => b.classList.toggle('on', b.dataset.a === k)); FN[k](); };
   main.querySelector('#seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.a); });
   show(aba);

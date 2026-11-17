@@ -12,6 +12,18 @@ function mountOffscreen(pages) {
   return host;
 }
 
+async function readyImages(host) {
+  await Promise.all([...host.querySelectorAll('img')].map(img => {
+    if (img.complete) return Promise.resolve();
+    return new Promise(resolve => {
+      const timer = setTimeout(resolve, 10000);
+      const done = () => { clearTimeout(timer); resolve(); };
+      img.addEventListener('load', done, { once: true });
+      img.addEventListener('error', done, { once: true });
+    });
+  }));
+}
+
 // Monta o PDF (uma imagem por página) mostrando o progresso. Devolve o documento jsPDF.
 async function montarPDF(pages, titulo) {
   if (!window.html2canvas || !window.jspdf) throw new Error('sem-biblioteca');
@@ -22,6 +34,7 @@ async function montarPDF(pages, titulo) {
   const host = mountOffscreen(pages);
   try {
     await document.fonts.ready;
+    await readyImages(host);
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
     const els = [...host.querySelectorAll('.page')];
@@ -125,13 +138,7 @@ export async function enviarPDFWhatsApp(pages, filename, { tel, texto, onEnviado
   });
 }
 
-// PDF como arquivo (Blob), para enviar ao Autentique
-export async function pdfBlob(pages, titulo = 'Preparando o contrato…') {
-  const pdf = await montarPDF(pages, titulo);
-  return pdf.output('blob');
-}
-
-// O mesmo, com a posição das linhas de assinatura
+// Posição das linhas de assinatura para o Autentique
 export async function pdfComAssinaturas(pages, titulo) {
   const pdf = await montarPDF(pages, titulo);
   return { blob: pdf.output('blob'), posicoes: pdf.posicoes };
@@ -141,5 +148,55 @@ export function printPages(pages) {
   let root = document.getElementById('print-root');
   if (!root) { root = document.createElement('div'); root.id = 'print-root'; root.className = 'fz-doc'; document.body.appendChild(root); }
   root.innerHTML = pages.join('');
-  document.fonts.ready.then(() => setTimeout(() => window.print(), 150));
+  Promise.all([document.fonts.ready, readyImages(root)]).then(() => window.print());
+}
+
+// Exporta apresentação de slides em formato widescreen 16:9 (PDF para baixar)
+export async function exportSlidesPDF(slidesHtml, filename) {
+  if (!window.html2canvas || !window.jspdf) {
+    toast('Biblioteca de PDF não carregou (verifique a internet).', 'err', 5000);
+    return;
+  }
+  const list = (slidesHtml || []).filter(Boolean);
+  if (!list.length) return toast('Nenhum slide disponível para baixar.', 'warn');
+
+  const overlay = document.createElement('div');
+  overlay.className = 'pdf-overlay';
+  overlay.innerHTML = `<div class="pdf-box"><div class="spinner"></div><b>Gerando Apresentação (16:9)…</b><span id="pdf-prog">Preparando slides</span></div>`;
+  document.body.appendChild(overlay);
+
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-20000px;top:0;width:1280px;';
+  document.body.appendChild(host);
+
+  try {
+    await document.fonts.ready;
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'mm', format: [338.67, 190.5], orientation: 'landscape', compress: true });
+    for (let i = 0; i < list.length; i++) {
+      document.getElementById('pdf-prog').textContent = `Slide ${i + 1} de ${list.length}`;
+      host.innerHTML = `<div style="width:1280px;height:720px;overflow:hidden;background:#0B1315">${list[i]}</div>`;
+      await readyImages(host);
+      const el = host.firstElementChild;
+      const canvas = await window.html2canvas(el, { scale: 1.5, useCORS: true, backgroundColor: '#0B1315', logging: false, width: 1280, height: 720, windowWidth: 1280 });
+      const img = canvas.toDataURL('image/jpeg', 0.9);
+      if (i) pdf.addPage([338.67, 190.5], 'landscape');
+      pdf.addImage(img, 'JPEG', 0, 0, 338.67, 190.5, undefined, 'FAST');
+    }
+    const nome = filename.endsWith('.pdf') ? filename : `${filename}.pdf`;
+    const url = URL.createObjectURL(pdf.output('blob'));
+    const m = modal({
+      title: 'Apresentação pronta para download',
+      body: `<p style="margin:0;font-size:14.5px">${ICON.file} <b>${esc(nome)}</b> (${list.length} slide${list.length === 1 ? '' : 's'} · 16:9)</p>`,
+      footer: `<a class="btn" href="${url}" target="_blank" rel="noopener">Abrir para ver</a><a class="btn btn-go" href="${url}" download="${esc(nome)}" data-baixar-sl>${ICON.download} Baixar Apresentação PDF</a>`,
+      onClose: () => setTimeout(() => URL.revokeObjectURL(url), 60000),
+    });
+    m.el.querySelector('[data-baixar-sl]').addEventListener('click', () => { setTimeout(m.close, 300); toast('Apresentação baixada na pasta Downloads!'); });
+  } catch (e) {
+    console.error(e);
+    toast('Não foi possível gerar o PDF da apresentação.', 'err', 5000);
+  } finally {
+    host.remove();
+    overlay.remove();
+  }
 }

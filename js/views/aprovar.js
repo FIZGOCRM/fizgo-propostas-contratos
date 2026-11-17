@@ -15,7 +15,7 @@ export function abrirAprovacao(propostaId) {
     location.hash = `#/contrato/${p.contratoId}`;
     return;
   }
-  const regras = store.state.settings.regras;
+  const regras = p.regrasComerciais || store.state.settings.regras;
   let cli = store.find('clientes', p.clienteId);
   const draft = cli ? JSON.parse(JSON.stringify(cli)) : novoCliente();
   const escolhida = (p.opcoes.find((o) => o.recomendado) || p.opcoes[0])?.id;
@@ -58,7 +58,9 @@ export function abrirAprovacao(propostaId) {
     if (!draft.id) draft.id = uid('cli');
     store.upsert('clientes', draft);
     p.clienteId = draft.id;
-    const ct = gerarContrato(p.id, ctx.opcaoId, { dataInicio: ctx.dataInicio });
+    let ct;
+    try { ct = gerarContrato(p.id, ctx.opcaoId, { dataInicio: ctx.dataInicio }); }
+    catch (error) { toast(error.message, 'err'); return; }
     m.close();
     if (window.confetti) window.confetti({ particleCount: 140, spread: 80, origin: { y: 0.65 }, colors: ['#00F07A', '#233C42', '#ffffff'] });
     toast(`Proposta aprovada! Contrato ${ct.numero} gerado.`);

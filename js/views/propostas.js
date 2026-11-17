@@ -1,11 +1,12 @@
 // Lista de propostas com filtros avançados, métricas e assistente de criação rápida.
 import { store } from '../store.js';
 import { ICON } from '../icons.js';
-import { esc, fmtDate, addDays, diffDays, today, brlShort, waLink, toast, onlyDigits, fmtCep, slug } from '../util.js';
+import { esc, fmtDate, addDays, diffDays, today, brlShort, toast, onlyDigits, fmtCep, slug } from '../util.js';
 import { renderProposta } from '../render-proposta.js';
 import { enviarPDFWhatsApp } from '../pdf.js';
 import { statusChip, confirmDialog, modal } from '../ui.js';
-import { novaProposta, novaPropostaAssistente, duplicarProposta, statusProposta, valorPrincipal, mensagemProposta } from '../flow.js';
+import { MODELOS_PROPOSTA, TIPOS_PROPOSTA } from '../modelos-proposta.js';
+import { novaProposta, novaPropostaAssistente, duplicarProposta, statusProposta, valorPrincipal, mensagemProposta, apresentacaoDaProposta } from '../flow.js';
 import { abrirAprovacao } from './aprovar.js';
 import { novoCliente } from './clientes.js';
 
@@ -276,6 +277,7 @@ export function render(main) {
         <td class="acts">
           ${cli?.whatsapp ? `<button class="btn btn-sm" style="color:#0E9A52" data-wa="${p.id}" title="Enviar proposta pronta pelo WhatsApp">${ICON.whatsapp} WhatsApp</button>` : ''}
           <a class="btn btn-sm btn-dark" href="#/proposta/${p.id}">${ICON.pen} Abrir</a>
+          <button class="btn btn-sm" data-apr="${p.id}" title="Apresentar em slides e ajustar ao vivo com o cliente">${ICON.play} Apresentar</button>
           ${s !== 'Recusada' ? `<button class="btn btn-sm ${temCt ? '' : 'btn-go'}" data-ap="${p.id}">${ICON.sign} ${temCt ? 'Contrato' : 'Aprovar'}</button>` : ''}
           <button class="btn btn-sm btn-icon" title="Duplicar proposta" data-dup="${p.id}">${ICON.copy}</button>
           <button class="btn btn-sm btn-danger" title="Excluir proposta ou rascunho" data-del="${p.id}">${ICON.trash} Excluir</button>
@@ -345,6 +347,10 @@ export function render(main) {
     const t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.ap) abrirAprovacao(t.dataset.ap);
+    if (t.dataset.apr) {
+      location.hash = `#/onboarding/${apresentacaoDaProposta(t.dataset.apr).id}?modo=apresentar`;
+      return;
+    }
     if (t.dataset.dup) {
       const p = duplicarProposta(t.dataset.dup);
       toast('Proposta duplicada com sucesso!');
@@ -387,80 +393,15 @@ function abrirAssistenteProposta(onDone) {
   let clienteId = st.clientes[0]?.id || '';
   let pacoteId = 'lake';
 
-  const PACOTES = [
-    {
-      id: 'lakeplus',
-      ico: '⚡',
-      badge: 'De R$ 4.120 por R$ 2.990',
-      title: 'Marketing Alta Frequência (Lake Plus)',
-      desc: '4 vídeos Reels (R$ 300 cada), 8 artes (R$ 60 cada), tráfego Meta Ads (R$ 1.390), captação presencial e benefícios Fizgo.',
-      price: 'R$ 2.990/mês (economia de R$ 1.130)',
-    },
-    {
-      id: 'lake',
-      ico: '👑',
-      badge: 'Três Lagoas Local',
-      title: 'Marketing Completo Local (Lake)',
-      desc: 'Captação presencial com equipe, 2 vídeos Reels, 6 artes, tráfego pago, copy e gestão de postagens.',
-      price: 'R$ 2.090/mês (tabela R$ 2.590)',
-    },
-    {
-      id: 'so_trafego',
-      ico: '🎯',
-      badge: 'Só Tráfego',
-      title: 'Só Tráfego Pago (1 Perna - Meta Ads)',
-      desc: 'Gestão cirúrgica de tráfego pago no Instagram e Facebook para geração diária de leads no WhatsApp.',
-      price: 'R$ 1.390/mês (por perna)',
-    },
-    {
-      id: 'growth_v4',
-      ico: '🚀',
-      badge: 'Nacional / Remoto',
-      title: 'Assessoria de Vendas & Growth',
-      desc: 'Tráfego multicanal (Meta + Google Ads), funis de vendas e esteira de criativos. Sem captação presencial.',
-      price: 'R$ 2.490 a R$ 2.590/mês',
-    },
-    {
-      id: 'audiovisual',
-      ico: '🎬',
-      badge: 'Audiovisual Três Lagoas',
-      title: 'Captação & Audiovisual Local',
-      desc: '1 captação presencial mensal com equipamentos + 2 vídeos Reels gravados e editados com roteiro.',
-      price: 'R$ 1.190/mês',
-    },
-    {
-      id: 'full_design',
-      ico: '🎨',
-      badge: 'Design Ilimitado',
-      title: 'Design Full Sem Limite de Artes',
-      desc: 'Criação visual contínua sem limite de peças durante todo o mês para o fluxo diário.',
-      price: 'R$ 2.990/mês',
-    },
-    {
-      id: 'comet',
-      ico: '🖼️',
-      badge: 'Só Artes',
-      title: 'Presença Visual (Só Artes)',
-      desc: '8 artes profissionais estratégicas por mês + copywriting + gestão e agendamento de postagens.',
-      price: 'R$ 930/mês',
-    },
-    {
-      id: 'avancado',
-      ico: '🏆',
-      badge: 'Full-Service + CRM',
-      title: 'Full-Service + CRM Kommo (Plus)',
-      desc: 'Captação própria + Tráfego multicanal + CRM Kommo WhatsApp + Treinamento comercial de vendas.',
-      price: 'R$ 6.900/mês',
-    },
-    {
-      id: 'landing',
-      ico: '🌐',
-      badge: 'Pontual',
-      title: 'Landing Page & Funil',
-      desc: 'Página de alta conversão responsiva + copywriting persuasivo + integração com WhatsApp.',
-      price: 'R$ 2.500 pontual',
-    },
-  ];
+  let tipoId = 'mensal';
+  const cards = () => MODELOS_PROPOSTA.filter((m) => m.tipo === tipoId).map((p) => `
+            <div class="wiz-pkg-card ${p.id === pacoteId ? 'selected' : ''}" data-pkg="${p.id}">
+              ${p.badge ? `<span class="pkg-badge">${p.badge}</span>` : ''}
+              <div class="pkg-ico">${p.ico}</div>
+              <div class="pkg-title">${p.title}</div>
+              <div class="pkg-desc">${p.desc}</div>
+              <div class="pkg-price">${p.price}</div>
+            </div>`).join('');
 
   const modalBody = `
     <div class="wiz-container">
@@ -495,17 +436,10 @@ function abrirAssistenteProposta(onDone) {
           <span class="wiz-step-num">2</span>
           <span>Qual é o objetivo ou pacote desejado?</span>
         </div>
-        <div class="wiz-pkg-grid" id="wiz-pkg-grid">
-          ${PACOTES.map((p) => `
-            <div class="wiz-pkg-card ${p.id === pacoteId ? 'selected' : ''}" data-pkg="${p.id}">
-              ${p.badge ? `<span class="pkg-badge">${p.badge}</span>` : ''}
-              <div class="pkg-ico">${p.ico}</div>
-              <div class="pkg-title">${p.title}</div>
-              <div class="pkg-desc">${p.desc}</div>
-              <div class="pkg-price">${p.price}</div>
-            </div>
-          `).join('')}
+        <div class="wiz-tipos" id="wiz-tipos">
+          ${TIPOS_PROPOSTA.map((t) => `<button type="button" class="wiz-tipo ${t.id === tipoId ? 'on' : ''}" data-tipo="${t.id}"><span>${t.ico}</span><b>${t.nome}</b><small>${t.desc}</small></button>`).join('')}
         </div>
+        <div class="wiz-pkg-grid" id="wiz-pkg-grid">${cards()}</div>
       </div>
     </div>
   `;
@@ -528,13 +462,22 @@ function abrirAssistenteProposta(onDone) {
   const cliSelect = root.querySelector('#wiz-cli-select');
   cliSelect.addEventListener('change', (e) => { clienteId = e.target.value; });
 
-  // Seleção de pacote
-  root.querySelectorAll('.wiz-pkg-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      root.querySelectorAll('.wiz-pkg-card').forEach((c) => c.classList.remove('selected'));
-      card.classList.add('selected');
-      pacoteId = card.dataset.pkg;
-    });
+  // Tipo de serviço → modelos daquele tipo; o primeiro já vem selecionado
+  const grid = root.querySelector('#wiz-pkg-grid');
+  root.querySelector('#wiz-tipos').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tipo]');
+    if (!b) return;
+    tipoId = b.dataset.tipo;
+    root.querySelectorAll('.wiz-tipo').forEach((x) => x.classList.toggle('on', x === b));
+    pacoteId = MODELOS_PROPOSTA.find((m) => m.tipo === tipoId).id;
+    grid.innerHTML = cards();
+  });
+  // Seleção de modelo
+  grid.addEventListener('click', (e) => {
+    const card = e.target.closest('.wiz-pkg-card');
+    if (!card) return;
+    grid.querySelectorAll('.wiz-pkg-card').forEach((c) => c.classList.toggle('selected', c === card));
+    pacoteId = card.dataset.pkg;
   });
 
   // Toggle caixa de CNPJ

@@ -21,7 +21,7 @@ export function render(main, abaInicial) {
   const pf = st.settings.portfolio;
   const save = () => store.save();
   main.innerHTML = `
-    <div class="top"><div><h1>Portfólio</h1><p>Provas de que a Fizgo entrega. Entram sozinhas nas propostas, com páginas de "Quem somos" e "Resultados".</p></div></div>
+    <div class="top"><div><h1>Portfólio</h1><p>Apresente as entregas e os resultados da sua empresa. Entram sozinhas nas propostas, com páginas de "Quem somos" e "Resultados".</p></div></div>
     <div class="toolbar"><div class="seg" id="seg">${ABAS.map(([k, l]) => `<button data-a="${k}">${l}</button>`).join('')}</div></div>
     <div id="out"></div>`;
   const out = main.querySelector('#out');
@@ -31,20 +31,20 @@ export function render(main, abaInicial) {
     out.innerHTML = `<div class="grid g2" style="align-items:start">
       <div class="card"><div class="card-h"><h3>Quem somos</h3></div><div class="fgrid" id="qs">
         ${field('Título (use **negrito**)', inp('quemSomosTitulo'), 'c12')}
-        ${field('Texto', '<textarea class="in" rows="7" data-bind="quemSomos"></textarea>', 'c12', 'Conte a história e o jeito Fizgo de trabalhar. Use **negrito** para destacar.')}
+        ${field('Texto', '<textarea class="in" rows="7" data-bind="quemSomos"></textarea>', 'c12', 'Conte a história e o jeito da sua empresa trabalhar. Use **negrito** para destacar.')}
         ${field('Vídeo padrão (opcional)', inp('videoPadrao', 'placeholder="Link de um vídeo institucional"'), 'c12', 'Entra como QR code em toda proposta nova. Dá para trocar por um vídeo personalizado em cada proposta.')}
       </div>
-        <div class="vid-fizgo">
+        ${/fizgo/i.test(st.settings.empresa.nomeFantasia || "") ? `<div class="vid-fizgo">
           <video src="assets/video/como-funciona-fizgo.mp4" controls preload="metadata"></video>
           <div class="small"><b>Vídeo "Como funciona a Fizgo"</b> (1 min, sem valores). O cliente só consegue abrir pelo QR code se o vídeo estiver na internet: baixe, suba no YouTube como <b>não listado</b> e cole o link no campo acima.</div>
           <a class="btn btn-sm" href="assets/video/como-funciona-fizgo.mp4" download="Como funciona a Fizgo.mp4">${ICON.download} Baixar MP4</a>
-        </div>
+        </div>` : '<p class="small muted">Use o link do vídeo institucional da sua empresa no campo acima.</p>'}
       </div>
       <div>
-        <div class="card"><div class="card-h"><div><h3>Números da Fizgo</h3><p class="small muted" style="margin:4px 0 0">Até 4. Ex.: "+80" clientes atendidos, "R$ 2 mi" gerenciados em anúncios.</p></div><button class="btn btn-sm" data-act="add-num">${ICON.plus}</button></div>
+        <div class="card"><div class="card-h"><div><h3>Números da empresa</h3><p class="small muted" style="margin:4px 0 0">Até 4. Ex.: "+80" clientes atendidos, "R$ 2 mi" gerenciados em anúncios.</p></div><button class="btn btn-sm" data-act="add-num">${ICON.plus}</button></div>
           <div id="nums">${pf.numeros.map((n, i) => `<div class="fgrid" style="margin-bottom:8px" data-n="${i}"><input class="in c3" data-f="valor" value="${esc(n.valor)}" placeholder="+80"><input class="in c8" data-f="label" value="${esc(n.label)}" placeholder="clientes atendidos"><button class="btn btn-ghost btn-icon btn-sm c1" data-rmn="${i}">${ICON.x}</button></div>`).join('') || '<div class="small muted">Nenhum número ainda.</div>'}</div></div>
         <div class="card" style="margin-top:16px"><div class="card-h"><div><h3>Equipe</h3><p class="small muted" style="margin:4px 0 0">Aparece em "Quem vai cuidar de você".</p></div><button class="btn btn-sm" data-act="add-eq">${ICON.plus} Pessoa</button></div>
-          <div id="eq">${pf.equipe.map((m, i) => `<div class="person" data-e="${i}"><div class="avatar">${m.foto ? `<img src="${m.foto}">` : esc((m.nome || '?')[0])}</div><input class="in" data-f="nome" value="${esc(m.nome)}" placeholder="Nome"><input class="in" data-f="cargo" value="${esc(m.cargo)}" placeholder="Cargo">${upBtn(`eq-${i}`)}<button class="btn btn-ghost btn-icon btn-sm" data-rme="${i}">${ICON.x}</button></div>`).join('') || '<div class="small muted">Adicione as pessoas do time com foto: gera muita confiança.</div>'}</div></div>
+          <div id="eq">${pf.equipe.map((m, i) => `<div class="person" data-e="${i}"><div class="avatar">${m.foto ? `<img src="${esc(m.foto)}">` : esc((m.nome || '?')[0])}</div><input class="in" data-f="nome" value="${esc(m.nome)}" placeholder="Nome"><input class="in" data-f="cargo" value="${esc(m.cargo)}" placeholder="Cargo">${upBtn(`eq-${i}`)}<button class="btn btn-ghost btn-icon btn-sm" data-rme="${i}">${ICON.x}</button></div>`).join('') || '<div class="small muted">Adicione as pessoas do time com foto: gera muita confiança.</div>'}</div></div>
       </div></div>`;
     bind(out.querySelector('#qs'), pf, save);
     out.oninput = (e) => {
@@ -87,8 +87,8 @@ export function render(main, abaInicial) {
     });
     bind(m.el, c);
     const prev = () => {
-      m.el.querySelector('#img-prev').innerHTML = c.imagem ? `<img src="${c.imagem}">` : '<span class="small muted">sem imagem</span>';
-      m.el.querySelector('#logo-prev').innerHTML = c.logo ? `<img src="${c.logo}">` : '<span class="small muted">sem logo</span>';
+      m.el.querySelector('#img-prev').innerHTML = c.imagem ? `<img src="${esc(c.imagem)}">` : '<span class="small muted">sem imagem</span>';
+      m.el.querySelector('#logo-prev').innerHTML = c.logo ? `<img src="${esc(c.logo)}">` : '<span class="small muted">sem logo</span>';
     };
     prev();
     m.el.querySelectorAll('[data-up]').forEach((i) => i.addEventListener('change', async () => { c[i.dataset.up] = await lerImagem(i, i.dataset.up === 'logo'); prev(); }));
@@ -103,7 +103,7 @@ export function render(main, abaInicial) {
   const cases = () => {
     out.innerHTML = `<div class="card"><div class="card-h"><div><h3>${ICON.award} Cases de sucesso</h3><p class="small muted" style="margin:4px 0 0">Resultados reais de clientes. Cada proposta mostra até 3, priorizando o mesmo segmento.</p></div><button class="btn btn-go btn-sm" data-act="add">${ICON.plus} Novo case</button></div>
       ${pf.cases.length ? `<div class="case-list">${pf.cases.map((c) => `<div class="case-card ${c.ativo === false ? 'off' : ''}">
-        <div class="cc-img">${c.imagem ? `<img src="${c.imagem}">` : ICON.image}</div>
+        <div class="cc-img">${c.imagem ? `<img src="${esc(c.imagem)}">` : ICON.image}</div>
         <div class="cc-body"><b>${esc(c.cliente)}</b><span class="small muted">${esc(c.segmento || '')}</span>
           <div class="cc-mets">${(c.metricas || []).map((x) => `<span><strong>${esc(x.valor)}</strong> ${esc(x.label)}</span>`).join('')}</div></div>
         <div class="acts"><button class="btn btn-sm btn-icon" data-ed="${c.id}">${ICON.pen}</button><button class="btn btn-sm btn-icon btn-danger" data-rm="${c.id}">${ICON.trash}</button></div></div>`).join('')}</div>`
@@ -121,7 +121,7 @@ export function render(main, abaInicial) {
   const depoimentos = () => {
     out.innerHTML = `<div class="card"><div class="card-h"><div><h3>${ICON.quote} Depoimentos</h3><p class="small muted" style="margin:4px 0 0">Até 4 aparecem na página de resultados. Copie de avaliações do Google ou mensagens de clientes (com autorização).</p></div><button class="btn btn-sm" data-act="add">${ICON.plus} Depoimento</button></div>
       ${pf.depoimentos.map((d, i) => `<div class="box" style="margin-bottom:10px" data-d="${i}"><div class="fgrid">
-        <div class="field c2" style="align-items:center"><div class="avatar lg">${d.foto ? `<img src="${d.foto}">` : ICON.users}</div>${upBtn(`dep-${i}`)}</div>
+        <div class="field c2" style="align-items:center"><div class="avatar lg">${d.foto ? `<img src="${esc(d.foto)}">` : ICON.users}</div>${upBtn(`dep-${i}`)}</div>
         <div class="c10 fgrid" style="gap:8px"><textarea class="in c12" rows="3" data-f="texto" placeholder="O que o cliente disse">${esc(d.texto)}</textarea>
           <input class="in c5" data-f="nome" value="${esc(d.nome)}" placeholder="Nome"><input class="in c5" data-f="empresa" value="${esc(d.empresa)}" placeholder="Empresa / cargo">
           <label class="switch c1"><input type="checkbox" data-f="ativo" ${d.ativo !== false ? 'checked' : ''}><i></i></label><button class="btn btn-ghost btn-icon btn-sm c1" data-rm="${i}">${ICON.trash}</button></div>
@@ -143,8 +143,8 @@ export function render(main, abaInicial) {
 
   // ------------------------------------------------------------ Marcas atendidas
   const logos = () => {
-    out.innerHTML = `<div class="card"><div class="card-h"><div><h3>${ICON.image} Marcas que confiam na Fizgo</h3><p class="small muted" style="margin:4px 0 0">Logos de clientes (PNG com fundo transparente fica melhor). Até 12 aparecem em "Quem somos".</p></div><label class="btn btn-sm">${ICON.upload} Enviar logos<input type="file" accept="image/*" multiple id="lg-up" hidden></label></div>
-      ${pf.logosClientes.length ? `<div class="logo-grid">${pf.logosClientes.map((l, i) => `<div class="lg-item"><img src="${l.img}"><input class="in" data-l="${i}" value="${esc(l.nome || '')}" placeholder="Nome"><button class="btn btn-ghost btn-icon btn-sm" data-rm="${i}">${ICON.x}</button></div>`).join('')}</div>`
+    out.innerHTML = `<div class="card"><div class="card-h"><div><h3>${ICON.image} Marcas atendidas</h3><p class="small muted" style="margin:4px 0 0">Logos de clientes (PNG com fundo transparente fica melhor). Até 12 aparecem em "Quem somos".</p></div><label class="btn btn-sm">${ICON.upload} Enviar logos<input type="file" accept="image/*" multiple id="lg-up" hidden></label></div>
+      ${pf.logosClientes.length ? `<div class="logo-grid">${pf.logosClientes.map((l, i) => `<div class="lg-item"><img src="${esc(l.img)}"><input class="in" data-l="${i}" value="${esc(l.nome || '')}" placeholder="Nome"><button class="btn btn-ghost btn-icon btn-sm" data-rm="${i}">${ICON.x}</button></div>`).join('')}</div>`
         : '<div class="empty"><div class="big">🤝</div><h3>Nenhuma marca ainda</h3><p>Selecione vários arquivos de uma vez.</p></div>'}</div>`;
     out.querySelector('#lg-up').onchange = async (e) => {
       for (const f of e.target.files) pf.logosClientes.push({ id: uid('lg'), nome: f.name.replace(/\.[^.]+$/, ''), img: await imagemReduzida(f, 400, true) });
@@ -173,7 +173,7 @@ export function render(main, abaInicial) {
         </div></div>
         <div style="margin-top:16px">${lista('pilares', 'Pilares do método', 'Até 6, na ordem em que aparecem.', 6)}</div>
       </div>
-      <div class="card"><div class="card-h"><div><h3>Comparativo com o mercado</h3><p class="small muted" style="margin:4px 0 0">Tabela "Por que a Fizgo?": marque o que cada concorrente tem. A coluna da Fizgo sempre aparece com ✓.</p></div><button class="btn btn-sm" data-act="add-dif">${ICON.plus} Linha</button></div>
+      <div class="card"><div class="card-h"><div><h3>Comparativo com o mercado</h3><p class="small muted" style="margin:4px 0 0">Marque os diferenciais da sua empresa e das demais alternativas.</p></div><button class="btn btn-sm" data-act="add-dif">${ICON.plus} Linha</button></div>
         <div class="fgrid" id="df">
           ${field('Título', inp('titulo'), 'c12')}
           ${field('Coluna 1', inp('colunas.0'), 'c6')}${field('Coluna 2', inp('colunas.1'), 'c6')}
@@ -182,7 +182,7 @@ export function render(main, abaInicial) {
           <div class="fgrid"><input class="in c11" data-f="item" value="${esc(l.item)}" placeholder="Diferencial"><button class="btn btn-ghost btn-icon btn-sm c1" data-rml="${i}">${ICON.x}</button>
           <label class="switch c3"><input type="checkbox" data-f="a" ${l.a ? 'checked' : ''}><i></i>${esc(D.colunas[0] || 'Coluna 1')}</label>
           <label class="switch c3"><input type="checkbox" data-f="b" ${l.b ? 'checked' : ''}><i></i>${esc(D.colunas[1] || 'Coluna 2')}</label>
-          <input class="in c6" data-f="nos" value="${esc(l.nos || '')}" placeholder="Fizgo: ex. Solução 100% unificada"></div></div>`).join('')}</div></div>
+          <input class="in c6" data-f="nos" value="${esc(l.nos || '')}" placeholder="Sua empresa: ex. Solução unificada"></div></div>`).join('')}</div></div>
     </div>`;
     bind(out.querySelector('#mf'), pf, save);
     bind(out.querySelector('#mt'), pf, save);

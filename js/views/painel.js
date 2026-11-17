@@ -1,23 +1,27 @@
 // Painel: métricas, avisos e funil comercial.
 import { store } from '../store.js';
 import { ICON } from '../icons.js';
-import { esc, brlShort, today, waLink, toast } from '../util.js';
-import { alertas, statusProposta, valorPrincipal, novaProposta, mensagemProposta, mensagemContrato, registrarFollowup } from '../flow.js';
+import { esc, brlShort, waLink, toast } from '../util.js';
+import { alertas, statusProposta, valorPrincipal, novaProposta, novoOnboarding, mensagemProposta, mensagemContrato, registrarFollowup } from '../flow.js';
 import { calcOpcao } from '../calc.js';
 
 export function render(main) {
   const st = store.state;
-  const mes = today().slice(0, 7);
   const props = st.propostas;
-  const doMes = props.filter((p) => (p.data || '').startsWith(mes));
   const decididas = props.filter((p) => ['Aprovada', 'Recusada'].includes(p.status) || statusProposta(p) === 'Expirada');
   const aprovadas = props.filter((p) => p.status === 'Aprovada');
   const conversao = decididas.length ? Math.round((aprovadas.length / decididas.length) * 100) : 0;
   const ativos = st.contratos.filter((c) => c.status === 'Assinado');
-  const mrr = ativos.reduce((a, c) => a + (c.mensalidadeVigente || calcOpcao(c.opcao, c.params).final), 0);
-  const pipeline = props.filter((p) => ['Rascunho', 'Enviada'].includes(statusProposta(p))).reduce((a, p) => a + valorPrincipal(p).mensal, 0);
+  const mrr = ativos.reduce((a, c) => {
+    const calc = calcOpcao(c.opcao, c.params);
+    const valMes = c.mensalidadeVigente || calc.final || (calc.formaUnico === 'parcelado_mensal' && calc.parcelasUnico > 1 ? calc.valorParcelaUnico : 0);
+    return a + valMes;
+  }, 0);
+  const pipeline = props.filter((p) => ['Rascunho', 'Enviada'].includes(statusProposta(p))).reduce((a, p) => a + (valorPrincipal(p).mensal || valorPrincipal(p).unico), 0);
   const kickPend = ativos.filter((c) => !c.kickoffPago).reduce((a, c) => a + calcOpcao(c.opcao, c.params).kickoff, 0);
   const avisos = alertas();
+  const onbs = st.onboardings || [];
+  const insatAbertas = onbs.filter((o) => (o.satisfacao?.saude === 'critico' || o.satisfacao?.saude === 'atencao') && o.satisfacao?.statusAcao !== 'Resolvido').length;
 
   const nomeCli = (p) => { const c = st.clientes.find((x) => x.id === p.clienteId); return c?.nomeFantasia || c?.nome || p.saudacao || 'Sem cliente'; };
   const col = (titulo, list, href) => `<div class="pipe-col"><h4>${titulo}<span>${list.length}</span></h4>
@@ -26,14 +30,19 @@ export function render(main) {
 
   main.innerHTML = `
     <div class="hero">
-      <div><h2>Bora vender, <span>Fizgo!</span></h2><p>Proposta bonita, contrato pronto e tudo conversando no mesmo fluxo.</p></div>
-      <div class="actions"><button class="btn btn-go" data-act="nova">${ICON.plus} Nova proposta</button><a class="btn" href="#/clientes">${ICON.users} Clientes</a></div>
+      <div><h2>Bora vender, <span>${esc(st.settings.empresa.nomeFantasia || "Sua empresa")}!</span></h2><p>Propostas flexíveis (3 meses + demais), pacotes de eventos parcelados, contratos e apresentações estilo Google Slides no mesmo fluxo.</p></div>
+      <div class="actions" style="flex-wrap:wrap">
+        <button class="btn btn-go" data-act="nova">${ICON.plus} Nova proposta</button>
+        <button class="btn btn-dark" data-act="novo-onb">${ICON.play} Apresentação / Onboarding</button>
+        <a class="btn" href="#/contratos">${ICON.sign} Contratos & Eventos</a>
+        <a class="btn" href="#/clientes">${ICON.users} Clientes</a>
+      </div>
     </div>
     <div class="grid g4">
-      <div class="metric dark"><div class="m-ico">${ICON.wallet}</div><span>Receita recorrente</span><strong>${brlShort(mrr)}</strong><small>${ativos.length} contrato${ativos.length === 1 ? '' : 's'} assinado${ativos.length === 1 ? '' : 's'} / mês</small></div>
-      <div class="metric"><div class="m-ico">${ICON.trending}</div><span>Em negociação</span><strong>${brlShort(pipeline)}</strong><small>em mensalidades abertas</small></div>
+      <div class="metric dark"><div class="m-ico">${ICON.wallet}</div><span>Receita mensal ativa</span><strong>${brlShort(mrr)}</strong><small>${ativos.length} contrato${ativos.length === 1 ? '' : 's'} assinado${ativos.length === 1 ? '' : 's'} / mês</small></div>
+      <div class="metric"><div class="m-ico">${ICON.trending}</div><span>Em negociação</span><strong>${brlShort(pipeline)}</strong><small>em propostas abertas</small></div>
       <div class="metric"><div class="m-ico">${ICON.target}</div><span>Conversão</span><strong>${conversao}%</strong><small>${aprovadas.length} de ${decididas.length} propostas decididas</small></div>
-      <div class="metric"><div class="m-ico">${ICON.file}</div><span>Propostas no mês</span><strong>${doMes.length}</strong><small>${kickPend ? `${brlShort(kickPend)} de kickoff a receber` : 'kickoffs em dia'}</small></div>
+      <div class="metric"><div class="m-ico">${ICON.play}</div><span>Onboarding & CS</span><strong>${onbs.length}</strong><small>${insatAbertas ? `<span style="color:var(--red);font-weight:700">${insatAbertas} ponto(s) de atenção</span>` : `${kickPend ? `${brlShort(kickPend)} de kickoff a receber` : 'Contas 100% saudáveis'}`}</small></div>
     </div>
     <div class="grid g2" style="margin-top:16px;grid-template-columns:1.1fr .9fr">
       <div class="card">
@@ -55,6 +64,7 @@ export function render(main) {
     </div>`;
 
   main.querySelector('[data-act="nova"]').addEventListener('click', () => { const p = novaProposta(); location.hash = `#/proposta/${p.id}`; });
+  main.querySelector('[data-act="novo-onb"]').addEventListener('click', () => { const s = novoOnboarding({ tipo: 'onboarding' }); location.hash = `#/onboarding/${s.id}`; });
   main.querySelectorAll('[data-wa]').forEach((b) => b.addEventListener('click', () => {
     const { wa } = avisos[b.dataset.wa];
     const obj = store.find(wa.tipo === 'proposta' ? 'propostas' : 'contratos', wa.id);

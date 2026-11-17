@@ -1,6 +1,6 @@
 // Exemplos baseados nas propostas e contrato reais enviados pela Fizgo, para demonstração.
 import { store } from './store.js';
-import { uid, today, addDays, clone } from './util.js';
+import { uid, today, addDays } from './util.js';
 import { novaProposta, opcaoDoPlano, itemDoCatalogo, gerarContrato } from './flow.js';
 import { DEFAULT_ESCOPOS } from './defaults.js';
 

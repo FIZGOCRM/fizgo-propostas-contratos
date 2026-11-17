@@ -1,44 +1,70 @@
 // Armazenamento local (IndexedDB) de todo o estado do sistema em um único documento.
-import { DEFAULT_SETTINGS, DEFAULT_ITENS, DEFAULT_PLANOS, DEFAULT_ESCOPOS, DEFAULT_MODELOS, DEFAULT_SEGMENTOS, DEFAULT_COLABORADORES, DEFAULT_FUNCOES, PLANOS_ANTIGOS } from './defaults.js';
+import { DEFAULT_SETTINGS, DEFAULT_ITENS, DEFAULT_PLANOS, DEFAULT_ESCOPOS, DEFAULT_MODELOS, DEFAULT_SEGMENTOS, DEFAULT_FUNCOES, PLANOS_ANTIGOS } from './defaults.js';
 import { clone, debounce } from './util.js';
+import { fillDefaults, validateState } from './data-validation.js';
 
 const DB_NAME = 'FizgoContratos';
 const KEY = 'state';
 
 function openDB() {
   return new Promise((res, rej) => {
+    let blocked = false;
     const r = indexedDB.open(DB_NAME, 1);
     r.onupgradeneeded = () => r.result.createObjectStore('kv');
-    r.onsuccess = () => res(r.result);
+    r.onsuccess = () => {
+      if (blocked) { r.result.close?.(); return; }
+      r.result.onversionchange = () => r.result.close();
+      res(r.result);
+    };
     r.onerror = () => rej(r.error);
+    r.onblocked = () => {
+      blocked = true;
+      rej(Error('O banco está bloqueado por outra aba. Feche as outras abas e tente novamente.'));
+    };
   });
 }
 async function idbGet(key) {
   const db = await openDB();
   return new Promise((res, rej) => {
-    const t = db.transaction('kv').objectStore('kv').get(key);
-    t.onsuccess = () => res(t.result);
-    t.onerror = () => rej(t.error);
+    try {
+      const transaction = db.transaction('kv');
+      const objectStore = transaction.objectStore('kv');
+      const t = objectStore.get(key), revision = objectStore.get('revision');
+      transaction.oncomplete = () => {
+        db.close?.();
+        res({ value: t.result, revision: revision.result ?? 0 });
+      };
+      transaction.onerror = () => { db.close?.(); rej(transaction.error || Error('Leitura interrompida.')); };
+      transaction.onabort = () => { db.close?.(); rej(transaction.error || Error('Leitura interrompida.')); };
+    } catch (error) { db.close?.(); rej(error); }
   });
 }
-async function idbSet(key, val) {
+async function idbSet(key, val, expectedRevision) {
   const db = await openDB();
   return new Promise((res, rej) => {
-    const t = db.transaction('kv', 'readwrite');
-    t.objectStore('kv').put(val, key);
-    t.oncomplete = () => res();
-    t.onerror = () => rej(t.error);
+    try {
+      const t = db.transaction('kv', 'readwrite');
+      const objectStore = t.objectStore('kv'), current = objectStore.get('revision');
+      let failure, nextRevision;
+      current.onsuccess = () => {
+        const actual = current.result ?? 0;
+        if (actual !== expectedRevision) {
+          failure = Error('Outra aba salvou dados mais recentes. Exporte um backup desta aba e recarregue antes de continuar; a base mais recente foi preservada.');
+          t.abort();
+          return;
+        }
+        nextRevision = actual + 1;
+        objectStore.put(val, key);
+        objectStore.put(nextRevision, 'revision');
+      };
+      t.oncomplete = () => { db.close?.(); res(nextRevision); };
+      t.onerror = t.onabort = () => { db.close?.(); rej(failure || t.error || Error('Gravação interrompida.')); };
+    } catch (error) { db.close?.(); rej(error); }
   });
 }
 
 // Completa objetos salvos com chaves novas dos padrões (sem sobrescrever o que existe)
-function fill(target, defaults) {
-  for (const k of Object.keys(defaults)) {
-    if (target[k] === undefined) target[k] = clone(defaults[k]);
-    else if (defaults[k] && typeof defaults[k] === 'object' && !Array.isArray(defaults[k]) && typeof target[k] === 'object') fill(target[k], defaults[k]);
-  }
-  return target;
-}
+const fill = fillDefaults;
 
 // Atualiza dados salvos por versões anteriores
 function migrar(st) {
@@ -64,16 +90,13 @@ function migrar(st) {
     const novosModelos = DEFAULT_MODELOS.map(clone);
     novosModelos.forEach((nm) => {
       const idx = (st.modelos || []).findIndex((m) => m.id === nm.id);
-      if (idx >= 0) st.modelos[idx] = nm;
-      else st.modelos.push(nm);
+      if (idx < 0) st.modelos.push(nm);
     });
     st.versao = 4;
   }
   if (st.versao < 5) {
     // v5: gestão de colaboradores e prestadores (MEI/PJ), arquivamento de documentos e dossiê
-    if (!st.colaboradores || !st.colaboradores.length) {
-      st.colaboradores = clone(DEFAULT_COLABORADORES);
-    }
+    st.colaboradores ||= [];
     st.versao = 5;
   }
   if (st.versao < 6) {
@@ -89,7 +112,7 @@ function migrar(st) {
     // v7: contrato do prestador PJ (partes corretas, funções da Bíblia Operacional, SLAs e multas)
     const nm = DEFAULT_MODELOS.find((m) => m.id === 'colaborador_mei');
     const i = st.modelos.findIndex((m) => m.id === 'colaborador_mei');
-    if (i >= 0) st.modelos[i] = clone(nm); else st.modelos.push(clone(nm));
+    if (i < 0) st.modelos.push(clone(nm));
     // MEI é uma PJ: o cadastro passa a usar só "PJ" e tenta reconhecer a função pelo cargo
     const pista = { account: /account|sucesso|cs\b/i, gt: /tr[aá]fego|gestor de projetos/i, designer: /design/i, copy: /copy|redator|conte[uú]do/i, editor: /edi[cç][aã]o|editor/i, captador: /capta|videomaker|fot[oó]grafo/i, ti: /\bti\b|suporte|sistemas/i, financeiro: /financ/i };
     (st.colaboradores || []).forEach((c) => {
@@ -103,8 +126,7 @@ function migrar(st) {
     // CRM e IA. Planos antigos padrão saem do catálogo; planos criados pelo usuário e propostas já feitas ficam.
     const cat = st.catalogo;
     DEFAULT_ITENS.forEach((it) => { if (!cat.itens.some((x) => x.id === it.id)) cat.itens.push(clone(it)); });
-    const proprios = cat.planos.filter((pl) => !PLANOS_ANTIGOS[pl.id] && !DEFAULT_PLANOS.some((d) => d.id === pl.id));
-    cat.planos = [...clone(DEFAULT_PLANOS), ...proprios];
+    DEFAULT_PLANOS.forEach(pl => { if (!cat.planos.some(p => p.id === pl.id)) cat.planos.push(clone(pl)); });
     (cat.segmentos || []).forEach((g) => {
       const padrao = DEFAULT_SEGMENTOS.find((d) => d.id === g.id);
       if (PLANOS_ANTIGOS[g.planoId]) g.planoId = padrao ? padrao.planoId : PLANOS_ANTIGOS[g.planoId];
@@ -117,26 +139,20 @@ function migrar(st) {
     const cat = st.catalogo;
     DEFAULT_ITENS.forEach((it) => {
       const idx = (cat.itens || []).findIndex((x) => x.id === it.id);
-      if (idx >= 0) cat.itens[idx] = clone(it);
-      else (cat.itens ||= []).push(clone(it));
+      if (idx < 0) (cat.itens ||= []).push(clone(it));
     });
     DEFAULT_PLANOS.forEach((pl) => {
       const idx = (cat.planos || []).findIndex((x) => x.id === pl.id);
-      if (idx >= 0) cat.planos[idx] = clone(pl);
-      else (cat.planos ||= []).push(clone(pl));
+      if (idx < 0) (cat.planos ||= []).push(clone(pl));
     });
     DEFAULT_MODELOS.forEach((nm) => {
       const idx = (st.modelos || []).findIndex((m) => m.id === nm.id);
-      if (idx >= 0) st.modelos[idx] = clone(nm);
-      else (st.modelos ||= []).push(clone(nm));
+      if (idx < 0) (st.modelos ||= []).push(clone(nm));
     });
     st.versao = 10;
   }
   if (st.versao < 11) {
     // v11: Lake (6 artes, 2 vídeos, tráfego) passa a R$ 2.590 de tabela, vendido por R$ 2.090
-    const lake = (st.catalogo.planos || []).find((pl) => pl.id === 'pl_lake');
-    const padrao = DEFAULT_PLANOS.find((pl) => pl.id === 'pl_lake');
-    if (lake && padrao) { lake.valorTabela = padrao.valorTabela; lake.desconto = clone(padrao.desconto); lake.precoModo = 'fixo'; }
     // Textos revisados: troca só o que ainda é o padrão antigo ou cita a V4 (concorrente)
     const D = DEFAULT_SETTINGS;
     const velhos = {
@@ -170,48 +186,131 @@ function migrar(st) {
     (st.contratos || []).filter((ct) => ct.status === 'Rascunho').forEach((ct) => (ct.clausulas || []).forEach(semPreco));
     st.versao = 12;
   }
+  if (st.versao < 15) {
+    // Apenas adiciona modelos ausentes. Migrações não criam clientes fictícios,
+    // substituem minutas personalizadas ou mudam condições de contratos existentes.
+    for (const model of DEFAULT_MODELOS) {
+      if (!st.modelos.some(m => m.id === model.id)) st.modelos.push(clone(model));
+    }
+    st.onboardings ||= [];
+    st.versao = 15;
+  }
+  if (st.versao < 16) {
+    // v16: modelos de contrato para audiovisual pontual (diárias) e consultoria/mentoria/treinamento
+    ['audiovisual_pontual', 'consultoria'].forEach((id) => {
+      const nm = DEFAULT_MODELOS.find((m) => m.id === id);
+      if (nm && !st.modelos.some((m) => m.id === id)) st.modelos.push(clone(nm));
+    });
+    st.versao = 16;
+  }
+  if ((st.versao || 1) < 17) {
+    // Atualiza somente o texto padrão de modelos; nenhum contrato já criado é alterado.
+    const legacyImage = "{{n}}.1. A **CONTRATANTE** autoriza expressamente a **CONTRATADA**, em caráter gratuito e não exclusivo durante o período de prestação dos serviços, a utilizar sua marca comercial, logotipo, imagens, vídeos, fotografias, voz e depoimentos de seus porta-vozes e representantes exclusivamente para a criação, veiculação e impulsionamento dos anúncios e peças publicitárias contratadas (Art. 20 do Código Civil).\n\n{{n}}.2. A **CONTRATADA** fica autorizada a divulgar métricas de desempenho, cases de sucesso e resultados de crescimento obtidos (preservando dados estratégicos restritos e sigilosos) em seu portfólio institucional, redes sociais e apresentações comerciais.";
+    for (const model of st.modelos || []) {
+      const standard = DEFAULT_MODELOS.find(m => m.id === model.id);
+      if (!standard) continue;
+      const imageClause = standard.clausulas.find(c => c.id === 'imagem');
+      for (const clause of model.clausulas || []) {
+        if (imageClause && clause.id === 'imagem' && clause.texto === legacyImage) Object.assign(clause, clone(imageClause));
+      }
+    }
+    for (const id of ['medico_recorrente','medico_pontual']) {
+      if (!st.modelos.some(m => m.id === id)) st.modelos.push(clone(DEFAULT_MODELOS.find(m => m.id === id)));
+    }
+    st.versao = 17;
+  }
+  // Corrige o destinatário de avisos informado anteriormente, inclusive em fichas salvas.
+  st.recibos ||= [];
+  if(st.versao<19) {
+    for (const model of DEFAULT_MODELOS.filter(m => m.revisaoJuridica)) {
+      if (!st.modelos.some(m => m.id === model.id)) st.modelos.push(clone(model));
+    }
+    st.versao=19;
+  }
+  const emailAnterior = 'suporte@fizgo.com.br';
+  const emailCorreto = 'suporte@fizgodigital.com.br';
+  if (st.settings.onboardingEntrada?.notifyEmail === emailAnterior) st.settings.onboardingEntrada.notifyEmail = emailCorreto;
+  (st.onboardings || []).forEach((sessao) => {
+    if (sessao.entrada?.notifyEmail === emailAnterior) sessao.entrada.notifyEmail = emailCorreto;
+  });
   return st;
 }
 
 export function freshState() {
   return {
-    versao: 12,
+    versao: 19,
     settings: clone(DEFAULT_SETTINGS),
     catalogo: { itens: clone(DEFAULT_ITENS), planos: clone(DEFAULT_PLANOS), escopos: clone(DEFAULT_ESCOPOS), segmentos: clone(DEFAULT_SEGMENTOS), funcoes: clone(DEFAULT_FUNCOES) },
     modelos: clone(DEFAULT_MODELOS),
     clientes: [],
-    colaboradores: clone(DEFAULT_COLABORADORES),
+    colaboradores: [],
     propostas: [],
     contratos: [],
+    recibos: [],
+    onboardings: [],
   };
 }
 
 const listeners = new Set();
+let writes = Promise.resolve(), pendingWrites = 0, changeVersion = 0;
+let storageRevision = 0;
+async function persist(snapshot) {
+  storageRevision = await idbSet(KEY, snapshot, storageRevision);
+}
+function prepared(value) {
+  validateState(value);
+  return migrar(fill(structuredClone(value), freshState()));
+}
 
 export const store = {
   state: null,
   saving: false,
+  dirty: false,
 
   async load() {
-    let s = null;
-    try { s = await idbGet(KEY); } catch (e) { console.warn('IndexedDB indisponível', e); }
-    this.state = s ? migrar(fill(s, freshState())) : freshState();
-    if (!s) await this.saveNow();
+    // Uma falha de leitura nunca é tratada como banco vazio.
+    const loaded = await idbGet(KEY);
+    if (!Number.isSafeInteger(loaded.revision) || loaded.revision < 0) throw Error('A revisão do banco é inválida. Os dados foram preservados.');
+    storageRevision = loaded.revision;
+    const s = loaded.value;
+    this.state = s === undefined ? freshState() : prepared(s);
+    if (s === undefined) await this.saveNow();
     return this.state;
   },
 
   async saveNow() {
-    try { await idbSet(KEY, this.state); } catch (e) { console.error('Falha ao salvar', e); }
-    listeners.forEach((fn) => fn('saved'));
+    const state = this.state, version = ++changeVersion, snapshot = structuredClone(state);
+    this.dirty = true;
+    this.saving = true;
+    pendingWrites++;
+    const task = writes.catch(() => {}).then(() => this.state === state ? persist(snapshot) : undefined);
+    writes = task;
+    try {
+      await task;
+      if (this.state === state && changeVersion === version) this.dirty = false;
+      listeners.forEach((fn) => fn(this.dirty ? 'pending' : 'saved'));
+    } catch (error) {
+      listeners.forEach((fn) => fn('error', error));
+      throw error;
+    } finally {
+      this.saving = --pendingWrites > 0;
+    }
   },
 
   save: null, // definido abaixo (debounce)
 
   onSave(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
-  replace(newState) {
-    this.state = fill(newState, freshState());
-    return this.saveNow();
+  async replace(newState) {
+    const next = prepared(newState);
+    scheduleSave.cancel();
+    const task = writes.catch(() => {}).then(() => persist(next));
+    writes = task;
+    await task;
+    this.state = next;
+    this.dirty = false;
+    changeVersion++;
+    listeners.forEach((fn) => fn('saved'));
   },
 
   // Helpers de coleções
@@ -236,4 +335,5 @@ export const store = {
   },
 };
 
-store.save = debounce(() => store.saveNow(), 400);
+const scheduleSave = debounce(() => store.saveNow().catch(() => {}), 400);
+store.save = () => { changeVersion++; store.dirty = true; scheduleSave(); };

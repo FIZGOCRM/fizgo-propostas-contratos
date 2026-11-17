@@ -4,6 +4,8 @@ import { store } from './store.js';
 import { slug, onlyDigits, today } from './util.js';
 import { renderContrato } from './render-contrato.js';
 import { pdfComAssinaturas } from './pdf.js';
+import { calcOpcao } from './calc.js';
+import { contractIssues } from './contract-checks.js';
 
 const API = '/api/autentique/graphql';
 
@@ -11,14 +13,14 @@ export const autentiqueAtivo = () => !!store.state.settings.autentique?.token;
 
 // O app precisa estar aberto pelo server.py (e não pelo "python3 -m http.server")
 export async function servidorDisponivel() {
-  try { return (await fetch('/api/ping', { cache: 'no-store' })).ok; } catch { return false; }
+  try { return (await fetch('/api/ping', { cache: 'no-store', signal: AbortSignal.timeout(6000) })).ok; } catch { return false; }
 }
 
 async function chamar(body, contentType) {
   const headers = { 'X-Autentique-Token': store.state.settings.autentique.token };
   if (contentType) headers['Content-Type'] = contentType;
   let r;
-  try { r = await fetch(API, { method: 'POST', headers, body }); } catch { throw new Error('Servidor local fora do ar. Abra o sistema com "python3 server.py".'); }
+  try { r = await fetch(API, { method: 'POST', headers, body, signal: AbortSignal.timeout(105000) }); } catch { throw new Error('Não houve confirmação do servidor. Antes de repetir um envio, confira se o documento foi criado no Autentique.'); }
   if (r.status === 404 || r.status === 501) throw new Error('Abra o sistema com "python3 server.py" para usar o Autentique.');
   const txt = await r.text();
   let j;
@@ -29,6 +31,8 @@ async function chamar(body, contentType) {
     throw new Error(traduz[m] || m);
   }
   if (r.status === 401) throw new Error('Token do Autentique inválido.');
+  if (!r.ok) throw new Error(j.erro || `O serviço de assinatura respondeu ${r.status}.`);
+  if (!j.data || typeof j.data !== 'object') throw new Error('O serviço de assinatura devolveu uma resposta incompleta.');
   return j.data;
 }
 const gql = (query, variables = {}) => chamar(JSON.stringify({ query, variables }), 'application/json');
@@ -48,14 +52,15 @@ export function signatariosAutentique(ct) {
   const tel = onlyDigits(k.whatsapp);
   // No contrato do prestador PJ, a outra parte é a CONTRATADA e a Fizgo é a CONTRATANTE
   const pj = ct.partes === 'prestador';
-  const papelK = pj ? 'Contratada (prestador)' : 'Contratante';
+  const emprego = ct.partes === 'emprego';
+  const papelK = emprego ? 'Empregado(a)' : pj ? 'Contratada (prestador)' : 'Contratante';
   // Padrão: o Autentique gera o link e você manda pelo WhatsApp
   if ((st.settings.autentique.envioCliente || 'link') === 'link') lista.push(nomeK ? { lugar: 'outro', papel: papelK, nome: nomeK, via: 'link no WhatsApp', signer: { name: nomeK, delivery_method: 'DELIVERY_METHOD_LINK', action: 'SIGN' } } : { papel: papelK, nome: '', faltando: 'nome do contratante' });
   else if (st.settings.autentique.envioCliente === 'email' && k.email) lista.push({ lugar: 'outro', papel: papelK, nome: nomeK, signer: { email: k.email.trim(), action: 'SIGN' } });
   else if (tel.length >= 10) lista.push({ lugar: 'outro', papel: papelK, nome: nomeK, via: 'WhatsApp', signer: { phone: `+55${tel.slice(-11)}`, delivery_method: 'DELIVERY_METHOD_WHATSAPP', action: 'SIGN' } });
   else if (k.email) lista.push({ lugar: 'outro', papel: papelK, nome: nomeK, signer: { email: k.email.trim(), action: 'SIGN' } });
   else lista.push({ papel: papelK, nome: nomeK, faltando: 'e-mail ou WhatsApp do contratante' });
-  if (e.email) lista.push({ lugar: 'fizgo', papel: pj ? 'Contratante (Fizgo)' : 'Contratada (Fizgo)', nome: e.representante, signer: { email: e.email.trim(), action: 'SIGN' } });
+  if (e.email) lista.push({ lugar: 'fizgo', papel: emprego ? 'Empregadora' : pj ? 'Contratante (Fizgo)' : 'Contratada (Fizgo)', nome: e.representante, signer: { email: e.email.trim(), action: 'SIGN' } });
   (ct.testemunhas || []).forEach((t, i) => t.nome && t.email && lista.push({ lugar: `t${i}`, papel: 'Testemunha', nome: t.nome, signer: { email: t.email.trim(), action: 'SIGN_AS_A_WITNESS' } }));
   return lista;
 }
@@ -64,15 +69,30 @@ const CAMPOS_DOC = `id name created_at files { original signed }
   signatures { public_id name email action { name } link { short_link } user { name email phone } viewed { created_at } signed { created_at } rejected { created_at reason } }`;
 
 export async function enviarContrato(ct) {
+  const paymentError = ct.opcao && !ct.usarArquivoExterno && calcOpcao(ct.opcao, ct.params).erroParcelamento;
+  if (paymentError) throw Error(paymentError);
   const st = store.state;
+  if (!st) throw Error('Aguarde o carregamento dos dados antes de enviar.');
+  const issues = contractIssues(ct, st.settings);
+  if (issues.length) throw Error('Antes de enviar: ' + issues.join(' '));
   const cfg = st.settings.autentique;
   const sig = signatariosAutentique(ct);
   const falta = sig.find((s) => s.faltando);
   if (falta) throw new Error(`Falta ${falta.faltando}. Preencha na aba Contratante.`);
   const nomeCli = ct.contratante.nomeFantasia || ct.contratante.nome || 'CLIENTE';
   const nome = `[${slug(nomeCli).toUpperCase()}] CONTRATO ${ct.numero}`;
-  const pages = await renderContrato(ct, st);
-  const { blob, posicoes } = await pdfComAssinaturas(pages, 'Enviando para o Autentique…');
+  let blob;
+  let posicoes = {};
+  if (ct.arquivoExterno && ct.usarArquivoExterno && (ct.arquivoExterno.tipo || '').includes('pdf')) {
+    const r = await fetch(ct.arquivoExterno.data);
+    blob = await r.blob();
+  } else {
+    const pages = await renderContrato(ct, st);
+    if (pages.some(page => /\{\{[\w.:]+\}\}|\[\[\w+\]\]|\[cláusula removida\]/.test(page))) throw Error('Há variáveis ou referências de cláusulas sem preenchimento. Revise a minuta antes de enviar.');
+    const res = await pdfComAssinaturas(pages, 'Enviando para o Autentique…');
+    blob = res.blob;
+    posicoes = res.posicoes;
+  }
   if (blob.size > 5 * 1024 * 1024) throw new Error('O PDF passou de 5 MB (limite do plano gratuito do Autentique).');
 
   const query = `mutation CreateDocumentMutation($document: DocumentInput!, $signers: [SignerInput!]!, $file: Upload!) {
@@ -127,6 +147,7 @@ export async function atualizarStatus(ct) {
   if (!ct.autentique?.id) return ct;
   const d = await gql(`query ($id: UUID!) { document(id: $id) { ${CAMPOS_DOC} } }`, { id: ct.autentique.id });
   const doc = d.document;
+  if (!doc) throw new Error('Documento não encontrado no Autentique. Confira o identificador e a conta conectada.');
   const antes = ct.autentique.assinaturas || [];
   ct.autentique.assinaturas = resumo(doc);
   ct.autentique.arquivos = doc.files || {};

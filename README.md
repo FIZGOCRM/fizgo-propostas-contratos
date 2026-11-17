@@ -22,6 +22,12 @@ npm start
 Acesse no navegador:
 👉 **http://localhost:3005**
 
+### 3. Criar o acesso
+
+Na primeira abertura, escolha usuário e senha na tela de login e guarde o código de recuperação. Não existe senha padrão. Depois, gerencie a senha em **Configurações → Senha e acesso** e use **Sair** na barra lateral.
+
+A conta administrativa, as sessões e os códigos de recuperação ficam no servidor, separados dos registros do navegador. Os formulários enviados aos clientes continuam acessíveis pelos respectivos links individuais.
+
 ---
 
 ## 💾 Migração dos Dados entre Máquinas (Backup & Restore)
@@ -36,6 +42,40 @@ Os dados do sistema (clientes, propostas geradas, contratos, colaboradores e con
    * Pronto! Todos os seus contratos e propostas estarão imediatamente disponíveis.
 
 *(Dica: se for a primeira vez testando o sistema, clique em "Carregar exemplos" para ver propostas reais e contratos demonstrativos).*
+
+### Dados do servidor
+
+Os formulários públicos, a fila de e-mails e as credenciais usam arquivos na pasta `.private/`, ou no diretório definido em `FIZGO_PRIVATE_DIR`:
+
+* `briefings.sqlite3`: formulários recebidos e fila de avisos.
+* `access.sqlite3`: conta administrativa e sessões; as senhas são armazenadas como hashes.
+* `mail-settings.json`: configuração privada dos provedores de e-mail.
+
+Essa pasta e os arquivos `.env` ficam fora do Git. O backup exportado na interface cobre os dados do navegador; ele não substitui um backup separado dos arquivos do servidor. Use um mecanismo de backup consistente com SQLite enquanto o servidor estiver em execução.
+
+## Publicação e escolha de hospedagem
+
+**Esta versão é uma aplicação local. O push para o GitHub não a torna pronta para produção.**
+
+Foram identificados estes pontos antes de publicar:
+
+1. Clientes, propostas, contratos e configurações ficam em **IndexedDB**, por navegador e endereço do site. Eles não passam automaticamente de `localhost` para um domínio público e não são sincronizados entre integrantes da equipe. Para operação compartilhada, é necessário persistir esses dados em uma API e banco central, preservando o backup existente.
+2. O servidor escuta apenas em `127.0.0.1` e `::1`. Várias APIs administrativas e o cadastro inicial exigem o acesso local da agência. O servidor e a autorização precisam ser adaptados para o domínio público, com autenticação e uma inicialização administrativa segura.
+3. Login, formulários e configurações de e-mail usam arquivos locais. Eles exigem armazenamento persistente ou migração para serviços externos.
+4. A fila de e-mails roda em uma thread contínua iniciada pelo servidor. Em um ambiente de funções, ela precisa de execução durável, como uma fila ou serviço separado.
+5. A autenticação atual tem uma conta administrativa. A venda como SaaS exige usuários, organizações e isolamento de dados por cliente/empresa.
+
+### Vercel
+
+A Vercel oferece [execução de Python em Functions](https://vercel.com/docs/functions/runtimes/python), mas o `server.py` atual não expõe uma aplicação ASGI/WSGI pronta para esse modelo. Além disso, o [sistema de arquivos das funções](https://vercel.com/docs/functions/runtimes#file-system-support) é somente leitura, com espaço temporário por instância: o SQLite local não preserva os dados entre instâncias ou reinícios.
+
+Para usar a Vercel neste projeto, adapte a API, migre o armazenamento do servidor e os registros compartilhados para um banco hospedado, configure a execução durável dos e-mails e mantenha as rotas de autenticação e APIs sob uma origem compatível com os cookies. Não publique apenas os arquivos estáticos esperando que as APIs locais acompanhem o site.
+
+### Railway ou Render
+
+Um serviço Python contínuo com [volume no Railway](https://docs.railway.com/volumes) ou [disco persistente no Render](https://render.com/docs/disks) fica mais próximo da execução atual. Isso ainda exige os ajustes de servidor, autorização pública e dados compartilhados descritos acima. No Render, os discos persistentes são oferecidos em serviços pagos; apenas o diretório montado é preservado entre publicações.
+
+Para um SaaS com várias empresas, um banco central como PostgreSQL e uma API com isolamento por organização são o próximo passo, independentemente da hospedagem escolhida.
 
 ---
 
@@ -103,8 +143,18 @@ css/doc.css           páginas A4 da proposta e do contrato + impressão
 js/defaults.js        dados da Fizgo, catálogo, planos, avisos e cláusulas
 js/calc.js            motor de preços (proposta e contrato usam o mesmo cálculo)
 js/render-proposta.js páginas da proposta
-js/render-proposta.js páginas da proposta
 js/render-contrato.js contrato com variáveis, numeração automática e paginação
 js/flow.js            proposta → contrato, avisos do painel, contratos MEI
 js/views/             telas (painel, propostas, contratos, colaboradores, clientes, etc.)
 ```
+
+## Validação e guias
+
+```bash
+npm test
+python3 -m unittest discover -s tests -p 'test_*.py'
+```
+
+Os testes usam dados fictícios e armazenamento temporário; não enviam e-mails reais. Há testes de cálculos, propostas, contratos, formulários, personalização, recibos, onboarding, modelos e autenticação. A captura de tela e microfone é testada com dispositivos simulados.
+
+Guias de uso em `docs/`: [onboarding e operação](docs/ONBOARDING-OPERACAO.html), [senha e acesso](docs/SENHA-ACESSO.html), [e-mails e Resend](docs/RESEND.html), [recibos e personalização](docs/RECIBOS-PERSONALIZACAO.html). As prévias demonstrativas usam dados fictícios.

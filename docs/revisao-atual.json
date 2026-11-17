@@ -1,0 +1,253 @@
+{
+  "titulo": "Revisão atual — bugs abertos e melhorias",
+  "data": "2026-11-14T01:20:03.850317+00:00",
+  "tipo": "Revisão com reproduções isoladas",
+  "situacao": "5 grupos corrigidos nesta revisão; 6 grupos da auditoria anterior permanecem abertos.",
+  "validacao": {
+    "baselinePython": "57 testes passaram",
+    "baselineJavaScript": "11 arquivos de testes passaram",
+    "reproducoes": 13,
+    "gruposDeBugs": 11,
+    "dados": "Somente bases temporárias e dados fictícios; sem e-mails ou documentos reais enviados."
+  },
+  "bugs": [
+    {
+      "id": "R01",
+      "prioridade": "P1",
+      "titulo": "Migração altera dados de contrato marcado como assinado",
+      "fonte": "js/store.js:343",
+      "reproducao": "Importar uma base v13 com contrato Assinado cujo nome contém Queijos e Vinhos.",
+      "resultado": "A migração trocou o pagamento à vista por parcelado, ativou comissão de 10% e inseriu uma cláusula, mantendo o status Assinado.",
+      "recomendacao": "Preservar integralmente contratos enviados, assinados e encerrados. Aplicar sugestões de atualização somente a novas minutas, com versão explícita.",
+      "status": "Corrigido — revisão de planos e contratos de 16/11/2026",
+      "evidencias": [
+        {
+          "signedContractChanged": true,
+          "commissionAddedPct": 10,
+          "paymentMode": "parcelado_mensal",
+          "clauseAdded": true
+        }
+      ],
+      "correcao": "Removidas migrações que alteravam pagamento, comissão e cláusulas pelo nome do evento; regressões em bases v1, v6, v9, v12, v13, v14 e v18 preservam contrato assinado."
+    },
+    {
+      "id": "R02",
+      "prioridade": "P1",
+      "titulo": "Backup antigo sobrescreve modelos e injeta exemplos",
+      "fonte": "js/store.js:201",
+      "reproducao": "Importar uma base v12 sem clientes e com cláusula personalizada no modelo recorrente.",
+      "resultado": "A cláusula personalizada foi substituída e foram criados cliente e contrato de exemplo do Rotary.",
+      "recomendacao": "Remover a criação automática de exemplos das migrações e preservar modelos existentes. Exemplos devem depender de ação explícita.",
+      "status": "Corrigido — revisão de planos e contratos de 16/11/2026",
+      "evidencias": [
+        {
+          "exampleClientInjected": true,
+          "customModelOverwritten": true
+        }
+      ],
+      "correcao": "Migrações adicionam somente modelos ausentes, preservam catálogo personalizado e não criam exemplos de clientes ou colaboradores."
+    },
+    {
+      "id": "R03",
+      "prioridade": "P1",
+      "titulo": "Respostas assíncronas gravam sobre um contexto que já mudou",
+      "fonte": "js/autentique.js:172; js/intake-service.js:50",
+      "reproducao": "Excluir um contrato enquanto atualizarStatus aguarda a API; ou publicar outra versão da ficha enquanto uma sincronização anterior está em andamento.",
+      "resultado": "O contrato excluído reapareceu. Em outro caso, a ficha com token novo recebeu perguntas da versão antiga e foi marcada como concluída.",
+      "recomendacao": "Capturar a versão da base, o registro e o token no início. Conferir o contexto após cada espera e antes de gravar; abortar requisições obsoletas.",
+      "status": "Aberto — reproduzido",
+      "evidencias": [
+        {
+          "deletedContractRecreatedAfterResponse": true
+        },
+        {
+          "activeToken": "new-version",
+          "appliedQuestion": "old",
+          "markedCompletedFromOldVersion": true
+        }
+      ]
+    },
+    {
+      "id": "R04",
+      "prioridade": "P1",
+      "titulo": "Validação aceita backup que quebra o painel",
+      "fonte": "js/data-validation.js:42; js/flow.js:1342",
+      "reproducao": "Importar contrato com id e status válidos, mas contratante e opcao nulos.",
+      "resultado": "O backup foi aceito e persistido; alertas() falhou ao acessar nomeFantasia.",
+      "recomendacao": "Validar a estrutura completa de cada entidade antes da substituição. Normalizar registros antigos de forma segura e listar erros com o registro afetado.",
+      "status": "Aberto — reproduzido",
+      "evidencias": [
+        {
+          "invalidBackupAccepted": true,
+          "dashboardThrowsAfterImport": true
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "prioridade": "P1",
+      "titulo": "Recibo confirma emissão antes da gravação durável",
+      "fonte": "js/views/recibos.js:176",
+      "reproducao": "Emitir um recibo e simular falha na persistência do IndexedDB.",
+      "resultado": "A mensagem Recibo emitido e registrado apareceu antes de saveNow; após a falha, o estado em memória continuou Emitido e a tela permitia exportação.",
+      "recomendacao": "Aguardar a transação antes de confirmar a emissão e liberar o documento. Em caso de falha, preservar um rascunho recuperável e mostrar o erro.",
+      "status": "Aberto — reproduzido",
+      "evidencias": [
+        {
+          "successShownBeforeDurableWrite": true,
+          "statusAfterFailedPersistence": "Emitido"
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "prioridade": "P2",
+      "titulo": "Revisar uma ficha pode disparar novos e-mails de conclusão",
+      "fonte": "js/onboarding-strategy.js:437",
+      "reproducao": "Concluir uma ficha local, clicar em Revisar respostas e concluir novamente sem alterar a resposta.",
+      "resultado": "Foram gerados dois eventos de e-mail com identificadores diferentes; a deduplicação por evento não trata essa revisão como a mesma conclusão.",
+      "recomendacao": "Usar um evento estável por versão da ficha. Separar revisão de respostas da ação explícita de reenviar avisos.",
+      "status": "Aberto — reproduzido",
+      "evidencias": [
+        {
+          "conclusionsWithoutAnswerChange": 2,
+          "distinctMailEvents": 2
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "prioridade": "P2",
+      "titulo": "Versões antigas aceitam respostas que ficam fora da sincronização",
+      "fonte": "js/intake-service.js:38; js/onboarding-strategy.js:485",
+      "reproducao": "Gerar uma nova versão, manter o link antigo enviado ao cliente e preencher esse link anterior.",
+      "resultado": "O servidor aceitou o envio antigo com HTTP 200; syncEntry consultou somente o token ativo e ignorou linksAnteriores.",
+      "recomendacao": "Oferecer histórico consultável de versões e revogação de links. Recebimentos de versões anteriores devem gerar pendência visível.",
+      "status": "Aberto — reproduzido",
+      "evidencias": [
+        {
+          "onlyActiveVersionFetched": true,
+          "archivedVersionFetched": false
+        },
+        {
+          "previousLinkStillAcceptsSubmission": true,
+          "submissionStatus": 200,
+          "newLinkSubmitted": false
+        }
+      ]
+    },
+    {
+      "id": "R08",
+      "prioridade": "P2",
+      "titulo": "CNPJ aceito na ficha perde letras no cadastro",
+      "fonte": "js/util.js:134",
+      "reproducao": "Usar 12.ABC.345/01DE-35, aceito pela validação de formato da ficha, no formatador usado pelo cadastro de clientes.",
+      "resultado": "fmtDoc retornou 123.450.135, descartando as letras. O teste é de consistência de formato, não de existência ou validade cadastral.",
+      "recomendacao": "Unificar máscara, validação e armazenamento de CPF/CNPJ. A máscara deve preservar o valor alfanumérico aceito pela própria ficha.",
+      "status": "Corrigido — revisão de planos e contratos de 16/11/2026",
+      "evidencias": [
+        {
+          "formAccepts": "12.ABC.345/01DE-35",
+          "customerFormatterReturns": "123.450.135"
+        }
+      ],
+      "correcao": "Formatador de documento e consultas cadastrais preservam letras do CNPJ; regressão com 00.000.000/E08G-12."
+    },
+    {
+      "id": "R09",
+      "prioridade": "P2",
+      "titulo": "Ajuste de centavos pode criar uma última parcela negativa",
+      "fonte": "js/calc.js:111",
+      "reproducao": "Simular valor único de R$ 0,06 em 10 parcelas automáticas.",
+      "resultado": "As parcelas regulares ficaram em R$ 0,01 e a última em -R$ 0,03, sem erro de validação.",
+      "recomendacao": "Calcular o rateio em centavos inteiros e validar cada parcela, além do total. Recusar uma quantidade de parcelas incompatível com o valor.",
+      "status": "Corrigido — revisão de planos e contratos de 16/11/2026",
+      "evidencias": [
+        {
+          "total": 0.06,
+          "installments": 10,
+          "regular": 0.01,
+          "last": -0.03,
+          "validationError": ""
+        }
+      ],
+      "correcao": "Parcelamento rejeita última parcela nula ou negativa; regressão de R$ 0,06 em dez parcelas e ajuste de R$ 100 em três parcelas."
+    },
+    {
+      "id": "R10",
+      "prioridade": "P2",
+      "titulo": "Dois anexos individualmente válidos impedem enviar a ficha",
+      "fonte": "briefing_api.py:212; js/form-files.js:3",
+      "reproducao": "Adicionar dois campos de arquivo e selecionar arquivos válidos de 1.200.000 bytes cada.",
+      "resultado": "Cada arquivo passou pela validação individual, mas a requisição codificada teve 3.200.248 bytes e recebeu HTTP 413 pelo limite global de 3.000.000.",
+      "recomendacao": "Validar o tamanho total codificado antes de avançar e informar o orçamento de anexos. Para expansão, separar upload de arquivos do JSON de respostas.",
+      "status": "Aberto — reproduzido",
+      "evidencias": [
+        {
+          "eachFileAcceptedBytes": 1200000,
+          "eachFileLimitBytes": 1572864,
+          "requestBytes": 3200248,
+          "serverRequestLimitBytes": 3000000,
+          "finalStatus": 413
+        }
+      ]
+    },
+    {
+      "id": "R11",
+      "prioridade": "P2",
+      "titulo": "Proposta gerada na reunião perde o nicho médico",
+      "fonte": "js/flow.js:1206; js/contract-selection.js:6",
+      "reproducao": "Criar uma proposta pela ancoragem de uma sessão com estrategia.nicho igual a endocrinologia.",
+      "resultado": "A proposta ficou sem nicho e o contrato automático usou recorrente em vez de medico_recorrente.",
+      "recomendacao": "Herdar o nicho e suas configurações no fluxo reunião → proposta → contrato, preservando alterações explícitas do operador.",
+      "status": "Corrigido — revisão de planos e contratos de 16/11/2026",
+      "evidencias": [
+        {
+          "meetingNiche": "endocrinologia",
+          "proposalNiche": null,
+          "generatedContractModel": "recorrente",
+          "expectedMedicalModel": "medico_recorrente"
+        }
+      ],
+      "correcao": "Proposta gerada da ancoragem herda o nicho da estratégia da sessão; regressão com endocrinologia."
+    }
+  ],
+  "melhorias": [
+    {
+      "prioridade": "Primeiro",
+      "tema": "Integridade e testes",
+      "acao": "Cobrir migrações de todas as versões aceitas, registros assinados, gravações recusadas e respostas que chegam depois de exclusão, importação ou troca de versão."
+    },
+    {
+      "prioridade": "Primeiro",
+      "tema": "Uma versão por documento e ficha",
+      "acao": "Centralizar versão, evento de conclusão e histórico. Usar snapshots dos documentos concluídos e manter relação explícita entre respostas, proposta e contrato."
+    },
+    {
+      "prioridade": "Depois das correções",
+      "tema": "Fluxo único do cliente",
+      "acao": "Herdar nicho, contatos, escopo e decisões entre cadastro, pesquisa, onboarding, proposta e contrato. Mostrar divergências e pendências antes de cada transição."
+    },
+    {
+      "prioridade": "Para vender como sistema",
+      "tema": "Dados e acesso por empresa",
+      "acao": "Centralizar os dados compartilhados no servidor, isolar empresas e usuários, definir permissões e incluir formulários, fila e arquivos no backup e na restauração."
+    },
+    {
+      "prioridade": "Operação",
+      "tema": "Central de pendências",
+      "acao": "Agrupar cadastro incompleto, pesquisa aguardando validação, contrato sem assinatura, onboarding a agendar e falhas de envio, com responsável e prazo."
+    },
+    {
+      "prioridade": "Manutenção",
+      "tema": "Regras compartilhadas",
+      "acao": "Reduzir duplicação de validações e extrair persistência, versionamento e notificações dos componentes grandes. Separar evidência técnica, rascunho e confirmação de conclusão."
+    }
+  ],
+  "limites": [
+    "Reproduções de interface usam DOM sem motor de layout. Aparência e PDFs reais não foram inspecionados.",
+    "A revisão não executou integrações autenticadas com contas reais.",
+    "As minutas e o fluxo de preços foram revistos; a conferência visual em navegador real permanece pendente por indisponibilidade do host de acesso."
+  ],
+  "revisaoContratos": "docs/REVISAO-CONTRATOS-PLANOS.html"
+}

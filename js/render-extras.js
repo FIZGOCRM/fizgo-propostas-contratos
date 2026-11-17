@@ -1,7 +1,7 @@
 // Tabela de serviços extras: documento A4 com a identidade da proposta, para mandar quando o cliente
 // pede valores de sites, vídeos, podcast etc. Mostra o preço de cliente Fizgo e o avulso.
 import { esc, inline, fmtDate, addDays, today, brlShort, num, waLink } from './util.js';
-import { logoSVG } from './logo.js';
+import { documentLogo } from './logo.js';
 import { paginate, ensureFonts } from './paginate.js';
 import { ICON } from './icons.js';
 import { temaProposta } from './render-proposta.js';
@@ -13,7 +13,7 @@ const siteCurto = (site) => String(site || '').replace(/^https?:\/\//, '').repla
 // cfg = settings.extras; opcoes = { mostrar: 'ambos'|'cliente'|'avulso', para: nome do cliente }
 export function extrasBlocks(cfg, settings, { mostrar = 'ambos', para = '' } = {}) {
   const cols = mostrar === 'ambos' ? ['cliente', 'avulso'] : [mostrar];
-  const rot = { cliente: cfg.rotuloCliente || 'Cliente Fizgo', avulso: cfg.rotuloAvulso || 'Avulso' };
+  const rot = { cliente: cfg.rotuloCliente || 'Cliente com plano', avulso: cfg.rotuloAvulso || 'Avulso' };
   const preco = (v) => (num(v) ? brlShort(v) : 'Sob consulta');
   const blocks = [];
   const push = (html, keep = false) => blocks.push({ html, keep });
@@ -57,7 +57,7 @@ export async function renderExtras(settings, opcoes = {}) {
   const cfg = settings.extras || {};
   const e = settings.empresa;
   const shell = `<section class="page ${T.cls} extras" style="${T.style}">
-    <header class="pp-head">${logoSVG({ cor: T.tx, verde: T.acc, altura: 24, layout: 'horizontal' })}<div class="pp-head-r"><span>Serviços extras</span>${e.site ? `<a href="${esc(siteUrl(e.site))}">${esc(siteCurto(e.site))}</a>` : ''}</div></header>
+    <header class="pp-head">${documentLogo(settings,{area:'propostas',variant:T.escuro?'claro':'escuro',cor:T.tx,verde:T.acc,altura:24})}<div class="pp-head-r"><span>Serviços extras</span>${e.site ? `<a href="${esc(siteUrl(e.site))}">${esc(siteCurto(e.site))}</a>` : ''}</div></header>
     <div class="page-body">{{BODY}}</div>
     <footer class="pp-foot"><span>${esc(e.slogan || '')}</span><span class="pp-pg">{{PG}}</span></footer></section>`;
   const bodies = paginate(extrasBlocks(cfg, settings, opcoes), () => shell.replace('{{BODY}}', ''));

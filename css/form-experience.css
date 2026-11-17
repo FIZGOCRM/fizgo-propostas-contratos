@@ -1,0 +1,631 @@
+/* Conversational form: same visual language for client and agency. */
+.fizgo-form {
+  --ff-accent: #9af0ba;
+  --ff-text: #f3f5ed;
+  --ff-muted: #a8c4b5;
+  --ff-surface: #12251f;
+  color: var(--ff-text);
+  font-family: 'Nunito', system-ui, sans-serif;
+}
+.fizgo-form.intake-wizard {
+  max-width: 100%;
+  min-height: 590px;
+  border: 0;
+  border-radius: 12px;
+  padding: clamp(24px, 5vw, 64px);
+  background: radial-gradient(ellipse at 100% 0, #264d39 0, transparent 65%), #142a23;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  position: relative;
+  box-shadow: none;
+}
+.ff-topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 40px;
+}
+.ff-brand {
+  font-family: system-ui, sans-serif;
+  font-size: 28px;
+  letter-spacing: -0.07em;
+  font-weight: 600;
+  color: var(--ff-text);
+}
+.ff-brand > span {
+  font-size: 11px;
+  letter-spacing: 0;
+  vertical-align: top;
+  margin-left: 3px;
+}
+.fizgo-form .ff-focus-toggle {
+  border: 1px solid #6d957b;
+  border-radius: 7px;
+  background: transparent;
+  padding: 8px 12px;
+  color: #cee6d5;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.fizgo-form .intake-step-meta {
+  color: var(--ff-muted);
+  font-size: 12px;
+}
+.fizgo-form .intake-progress {
+  margin: 12px 0 32px;
+  height: 3px;
+}
+.fizgo-form form {
+  position: relative;
+  max-width: 820px;
+  width: 100%;
+  margin: auto;
+  animation: ff-arrive 0.24s ease-out;
+}
+.ff-question-number {
+  display: block;
+  color: var(--ff-accent);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  margin: 0 0 14px;
+}
+.fizgo-form #intake-question-title,
+.fizgo-form #question-title {
+  font:
+    500 clamp(25px, 3vw, 42px) / 1.22 'Poppins',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.035em;
+  color: var(--ff-text);
+  margin: 0 0 16px;
+}
+.fizgo-form .intake-step-hint,
+.fizgo-form .caption {
+  color: var(--ff-muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.fizgo-form .ff-answer {
+  border: 0;
+  border-bottom: 1px solid #9fceb5;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ff-accent);
+  font:
+    400 clamp(20px, 2.2vw, 28px) / 1.5 'Nunito',
+    system-ui,
+    sans-serif;
+  padding: 12px 0;
+  resize: vertical;
+  min-height: 110px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.fizgo-form .ff-answer::placeholder {
+  color: #81a28e;
+  opacity: 1;
+}
+.fizgo-form .ff-answer:focus {
+  outline: 0;
+  border-bottom: 2px solid var(--ff-accent);
+}
+.fizgo-form .ff-answer[aria-invalid='true'] {
+  border-bottom-color: #ffb6a7;
+}
+.ff-choices {
+  display: grid;
+  gap: 10px;
+  max-width: 620px;
+  margin: 24px 0;
+}
+.fizgo-form .ff-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid #638b72;
+  border-radius: 7px;
+  background: #9af0ba0a;
+  color: #d6f3df;
+  font:
+    500 18px/1.4 'Nunito',
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+  min-height: 58px;
+}
+.ff-choice kbd {
+  font:
+    600 12px system-ui,
+    sans-serif;
+  border: 1px solid #6c9579;
+  border-radius: 4px;
+  padding: 4px 7px;
+  background: #183d2b;
+  flex-shrink: 0;
+}
+.ff-choice .ff-check {
+  margin-left: auto;
+  opacity: 0;
+}
+.fizgo-form .ff-choice:hover {
+  background: #9af0ba1c;
+}
+.fizgo-form .ff-choice[aria-checked='true'] {
+  border: 2px solid var(--ff-accent);
+  padding: 13px 15px;
+  background: #9af0ba20;
+}
+.ff-choice[aria-checked='true'] .ff-check {
+  opacity: 1;
+}
+.fizgo-form .ff-choice[aria-checked='true'] kbd {
+  background: var(--ff-accent);
+  color: #103120;
+}
+.fizgo-form .intake-step-actions,
+.fizgo-form .actions {
+  margin-top: 24px;
+  gap: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.fizgo-form .btn-go,
+.fizgo-form button[type='submit'],
+.fizgo-form .ff-start {
+  background: var(--ff-accent);
+  border: 1px solid var(--ff-accent);
+  border-radius: 7px;
+  color: #133022;
+  box-shadow: none;
+  padding: 13px 22px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ff-footnote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 28px;
+  color: #8fb09b;
+  font-size: 10px;
+  flex-wrap: wrap;
+}
+.ff-footnote .intake-step-saved {
+  margin: 0;
+}
+.fizgo-form :is(button, input, textarea):focus-visible {
+  outline: 2px solid var(--ff-accent);
+  outline-offset: 5px;
+}
+.fizgo-form .intake-step-error {
+  color: #ffb6a7;
+  min-height: 18px;
+}
+.fizgo-form.is-focus {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  max-width: none;
+  margin: 0 !important;
+  border-radius: 0;
+  overflow: auto;
+  padding: clamp(24px, 7vw, 96px) max(24px, calc((100vw - 900px) / 2));
+  justify-content: center;
+  min-height: 100dvh;
+  box-sizing: border-box;
+}
+.fizgo-form.is-focus .ff-topline {
+  margin-bottom: 32px;
+}
+.fizgo-form.is-focus form {
+  flex: none;
+}
+.fizgo-form.is-focus .intake-step-meta {
+  flex: none;
+}
+#briefing.fizgo-form {
+  max-width: none;
+  min-height: 100dvh;
+  padding: 32px max(24px, calc((100vw - 820px) / 2));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+}
+#briefing .ff-topline {
+  margin: 0 0 32px;
+}
+#briefing .ff-public-title {
+  font-size: 12px;
+  color: var(--ff-muted);
+  line-height: 1.6;
+}
+#briefing progress {
+  margin: 8px 0 24px;
+  height: 3px;
+}
+#briefing .ff-welcome {
+  margin: 56px 0;
+  animation: ff-arrive 0.24s ease-out;
+}
+#briefing .ff-welcome h1 {
+  font-size: clamp(32px, 5vw, 58px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.14;
+  color: var(--ff-text);
+}
+#briefing .ff-welcome em {
+  color: var(--ff-accent);
+  font-style: normal;
+}
+#briefing .ff-welcome p {
+  max-width: 560px;
+  line-height: 1.8;
+  color: var(--ff-muted);
+}
+@keyframes ff-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fizgo-form form,
+  #briefing .ff-welcome {
+    animation: none;
+  }
+  .ff-choice {
+    transition: none;
+  }
+}
+@media (max-width: 600px) {
+  .fizgo-form.intake-wizard {
+    min-height: 510px;
+    padding: 24px 18px;
+  }
+  .fizgo-form .ff-topline {
+    margin-bottom: 24px;
+  }
+  .ff-footnote > span {
+    display: none;
+  }
+  .fizgo-form .ff-choice {
+    font-size: 16px;
+  }
+  .fizgo-form.is-focus {
+    padding: 24px;
+  }
+  .fizgo-form .intake-step-actions > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .fizgo-form .intake-step-actions > div > .btn-go {
+    flex: 1;
+  }
+  .fizgo-form .ff-focus-toggle {
+    font-size: 11px;
+  }
+}
+.fizgo-form.is-focus {
+  overscroll-behavior: contain;
+}
+.fizgo-form.is-focus .intake-wizard-done {
+  max-width: 820px;
+  width: 100%;
+  margin: auto;
+}
+/* Campos relacionados na mesma etapa cadastral. */
+.ff-fields {
+  margin: 24px 0;
+  color: #d9efdf;
+}
+.ff-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 22px;
+}
+.ff-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.ff-field > span {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #a8c8b2;
+}
+.ff-field b {
+  font-weight: 400;
+  color: #d1dfb9;
+}
+.ff-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  background: #ffffff06;
+  border: 1px solid #638c71;
+  border-radius: 6px;
+  color: #e1f2e5;
+  padding: 12px 14px;
+  font:
+    400 16px/1.4 'Nunito',
+    system-ui,
+    sans-serif;
+  color-scheme: dark;
+}
+.ff-field input::placeholder {
+  color: #719781;
+  opacity: 1;
+}
+.ff-field input:focus {
+  outline: 1px solid #b0e5bb;
+  outline-offset: 2px;
+}
+.ff-owner {
+  padding: 0 0 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #44644e;
+}
+.ff-owner:only-child {
+  padding-bottom: 0;
+  border: 0;
+  margin-bottom: 0;
+}
+.ff-owner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 18px;
+}
+.ff-owner-head strong {
+  font-size: 13px;
+  color: #c3e1ca;
+}
+.fizgo-form .ff-owner-add {
+  padding: 11px 16px;
+  font-size: 12px;
+  color: #b9dfc4;
+  border: 1px dashed #7aa583;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.fizgo-form .ff-owner-remove {
+  border: 0;
+  background: transparent;
+  color: #be9e91;
+  font-size: 10px;
+  cursor: pointer;
+}
+.ff-owner-add:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ff-response-summary {
+  font-size: 10px;
+  color: #a0c1aa;
+  text-align: right;
+  margin-bottom: 14px;
+}
+.ff-privacy-notice {
+  font-size: 12px !important;
+  line-height: 1.7 !important;
+  border-top: 1px solid #50715b;
+  padding-top: 18px;
+}
+.ff-consent {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #a6c1ad;
+  margin: 20px 0;
+}
+.ff-consent input {
+  accent-color: #b0edbb;
+}
+.ff-success-check {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #9af0ba;
+  color: #173a26;
+  font-size: 24px;
+  margin-bottom: 28px;
+}
+#start-error {
+  color: #f3baa5;
+  font-size: 12px;
+}
+.fizgo-form.is-focus:has(.ff-fields) {
+  justify-content: flex-start;
+}
+.fizgo-form:has(.ff-fields) #intake-question-title {
+  font-size: clamp(25px, 2.6vw, 36px);
+}
+@media (max-width: 600px) {
+  .ff-field-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .ff-field input {
+    font-size: 16px;
+  }
+  .fizgo-form.is-focus:has(.ff-fields) {
+    padding: 24px 20px;
+  }
+  .ff-fields {
+    margin-top: 20px;
+  }
+  .ff-response-summary {
+    text-align: left;
+  }
+}
+
+/* Arquivo do cliente: envio direto e prévia, sem sair da pergunta. */
+.ff-file-field {
+  grid-column: 1/-1;
+}
+.ff-upload {
+  padding: 16px;
+  border: 1px dashed #65876b;
+  border-radius: 12px;
+  background: #ffffff06;
+  position: relative;
+}
+.ff-upload-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  background: #d1f89e;
+  color: #14200e;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+  overflow: hidden;
+}
+.ff-upload-select input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.ff-upload-select:focus-within {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.ff-upload-help {
+  display: block;
+  font-size: 11px;
+  line-height: 1.6;
+  opacity: 0.7;
+  margin-top: 10px;
+}
+.ff-upload-error {
+  font-size: 12px;
+  color: #f19b9b;
+  margin: 8px 0 0;
+}
+.ff-upload-status {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.ff-upload-remove {
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.ff-upload-preview {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid #b8c6b7;
+  background: #f1f5ed;
+  border-radius: 9px;
+  margin: 10px 0 18px;
+  color: #233c31;
+  max-width: 100%;
+  overflow: hidden;
+}
+.ff-upload-preview img {
+  width: 140px;
+  height: 100px;
+  object-fit: contain;
+  background: repeating-conic-gradient(#e2e6df 0% 25%, #fff 0% 50%) 50%/14px 14px;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+.ff-upload-preview > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ff-upload-preview b {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ff-upload-preview small {
+  font-size: 10px;
+  opacity: 0.75;
+}
+.ff-upload-preview a {
+  font-size: 11px;
+  text-decoration: underline;
+  color: inherit;
+}
+.ff-upload-pdf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100px;
+  height: 90px;
+  border-radius: 6px;
+  background: #dce6d8;
+  font-size: 24px;
+  font-weight: 800;
+}
+.fizgo-form .ff-upload-preview {
+  background: #ffffff08;
+  border-color: #6b8669;
+  color: inherit;
+}
+.fizgo-form .ff-upload-select {
+  background: var(--form-accent, var(--green, #ceff66));
+  color: var(--form-accent-ink, #14200e);
+}
+.fizgo-form .ff-field .ff-upload input[type='file'] {
+  padding: 0;
+  border: 0;
+}
+.intake-all-answers .ff-upload-preview {
+  max-width: 500px;
+}
+@media (max-width: 500px) {
+  .ff-upload-preview {
+    gap: 12px;
+    padding: 12px;
+  }
+  .ff-upload-preview img {
+    width: 100px;
+    height: 85px;
+  }
+  .ff-upload-select {
+    width: 100%;
+    padding: 12px;
+  }
+}

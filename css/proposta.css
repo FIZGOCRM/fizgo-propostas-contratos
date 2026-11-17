@@ -205,6 +205,7 @@
 .fz-doc .pp .plan-head .h2 { margin-bottom: 6px; }
 .fz-doc .pp .plan-head .lead { margin-bottom: 18px; }
 .fz-doc .pp .plan { display: grid; grid-template-columns: 1fr 232px; gap: 10px; }
+.fz-doc .pp .plan-main, .fz-doc .pp .plan-price { min-width: 0; }
 .fz-doc .pp .plan-main { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 24px 26px; }
 .fz-doc .pp .col-t { font-size: 9.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--mut); margin-bottom: 12px; }
 .fz-doc .pp .checks { list-style: none; margin: 0; padding: 0; }
@@ -251,7 +252,8 @@
 .fz-doc .pp .avisos li { margin: 0 0 2px; }
 
 /* ---------- Comparativo das opções ---------- */
-.fz-doc .pp .cmp { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.5px; }
+.fz-doc .pp .cmp { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 11.5px; }
+.fz-doc .pp .cmp th:first-child { width: 28%; }
 .fz-doc .pp .cmp th { font-size: 13px; font-weight: 800; padding: 12px 8px; text-align: center; vertical-align: bottom; border-bottom: 1px solid var(--line); }
 .fz-doc .pp .cmp th.rec { background: var(--acc); color: var(--acc-ink); border-radius: 16px 16px 0 0; border-bottom: none; }
 .fz-doc .pp .cmp th.rec .badge { background: var(--acc-ink); color: var(--acc); }

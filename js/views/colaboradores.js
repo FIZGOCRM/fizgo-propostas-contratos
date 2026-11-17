@@ -1,8 +1,8 @@
 // Gestão de Colaboradores e Prestadores (PJ), Dossiê de Documentos e Respaldo Jurídico
 import { store } from '../store.js';
 import { ICON } from '../icons.js';
-import { esc, uid, fmtDoc, fmtPhone, fmtCep, onlyDigits, toast, brlShort, fmtDate, dataExtenso, fileToDataURL, download, waLink, today } from '../util.js';
-import { modal, bind, field, inp, money, confirmDialog, statusChip } from '../ui.js';
+import { esc, uid, fmtDoc, fmtPhone, fmtCep, onlyDigits, toast, brlShort, fmtDate, dataExtenso, fileToDataURL, download, today } from '../util.js';
+import { modal, bind, field, inp, confirmDialog, statusChip } from '../ui.js';
 import { gerarContratoColaborador } from '../flow.js';
 import { exportPDF, printPages } from '../pdf.js';
 import { brandLogo } from '../logo.js';
@@ -19,7 +19,8 @@ export const novoColaborador = () => ({
   telefone: '',
   cargo: '',
   especialidade: '',
-  remuneracao: 3500,
+  remuneracao: 0,
+  dataInicio: '', jornada: '', localTrabalho: '', normaColetiva: '',
   periodicidade: 'Mensal',
   chavePix: '',
   cep: '',
@@ -86,6 +87,12 @@ function colaboradorForm() {
       <div class="money"><input class="in" type="number" step="0.01" min="0" data-bind="remuneracao" placeholder="0.00"></div>
     </div>
     ${field('Periodicidade', `<select class="in" data-bind="periodicidade"><option value="Mensal">Mensal (Honorários Recorrentes)</option><option value="Por Projeto">Por Projeto (Demanda Pontual)</option><option value="Por Hora">Por Hora Técnica</option></select>`, 'c4')}
+    <div class="clt-only c12 fgrid">
+      ${field('Data de admissão', inp('dataInicio', 'type="date"'), 'c4')}
+      ${field('Jornada e intervalos', inp('jornada', 'placeholder="Dias, horários, intervalo e carga semanal"'), 'c8')}
+      ${field('Local e modalidade de trabalho', inp('localTrabalho', 'placeholder="Endereço e presencial / híbrido / remoto"'), 'c12')}
+      ${field('Enquadramento e norma coletiva', inp('normaColetiva', 'placeholder="Categoria, sindicato, base territorial, CCT/ACT e vigência"'), 'c12', 'Confirme com a contabilidade o piso e os benefícios. Teletrabalho e experiência exigem ajustes específicos.')}
+    </div>
     ${field('Chave PIX para pagamento', inp('chavePix', 'placeholder="CNPJ, E-mail, Celular ou Chave Aleatória"'), 'c4')}
     ${field('E-mail profissional', inp('email', 'type="email" placeholder="colaborador@dominio.com"'), 'c6')}
     ${field('WhatsApp / Telefone', inp('telefone', 'placeholder="(67) 99999-9999"'), 'c6')}
@@ -115,6 +122,7 @@ function wireColaboradorForm(root, c, onChange) {
     root.querySelector('[data-act="cnpj"]').style.display = isPj ? '' : 'none';
     root.querySelector('[data-h="doc"]').style.display = isPj ? '' : 'none';
     root.querySelector('.pj-only').style.display = isPj ? '' : 'none';
+    root.querySelector('.clt-only').style.display = c.tipo === 'CLT' ? '' : 'none';
   };
 
   bind(root, c, (path, val, el) => {
@@ -144,7 +152,7 @@ function wireColaboradorForm(root, c, onChange) {
   root.querySelector('[data-act="cep"]').addEventListener('click', buscarCep);
 
   root.querySelector('[data-act="cnpj"]').addEventListener('click', async (e) => {
-    const cnpj = onlyDigits(c.cpfCnpj);
+    const cnpj = String(c.cpfCnpj || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (cnpj.length !== 14) return toast('Digite um CNPJ válido com 14 dígitos.', 'err');
     const btn = e.currentTarget; btn.disabled = true;
     try {
@@ -249,7 +257,7 @@ export function abrirDossie(colabId, after) {
       <div style="display:flex;justify-content:space-between;width:100%;align-items:center;flex-wrap:wrap;gap:8px">
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn btn-sm btn-dark" data-act="solicitar-docs" title="Exportar carta formal de solicitação com checklist em PDF">${ICON.file} Solicitar Documentos</button>
-          <button class="btn btn-sm" data-act="emitir-mei" title="Gerar contrato de prestação de serviços PJ com atribuições, prazos e multas da função">⚖️ Contrato PJ</button>
+          <button class="btn btn-sm" data-act="emitir-mei" title="Gerar a minuta correspondente ao regime cadastrado: PJ, autônomo ou CLT">⚖️ Gerar contrato ${c.tipo === 'CLT' ? 'CLT' : c.tipo === 'PF' ? 'autônomo' : 'PJ'}</button>
           <button class="btn btn-sm" data-act="emitir-sublocacao" title="Gerar Cessão de Espaço (Coworking) e Comodato de Ferramentas de IA">🏢 Sublocação &amp; IA</button>
         </div>
         <button class="btn btn-ghost" data-close>Fechar</button>
@@ -465,15 +473,19 @@ export function abrirDossie(colabId, after) {
       return;
     }
     if (e.target.closest('[data-act="emitir-mei"]')) {
+      let ct;
+      try { ct = gerarContratoColaborador(colabId); }
+      catch (error) { toast(error.message, 'warn'); return; }
       m.close();
-      const ct = gerarContratoColaborador(colabId, 'colaborador_mei');
-      toast('Contrato de prestação de serviços PJ gerado!');
+      toast('Minuta gerada conforme o regime cadastrado. Confira antes de assinar.');
       location.hash = `#/contrato/${ct.id}`;
       return;
     }
     if (e.target.closest('[data-act="emitir-sublocacao"]')) {
+      let ct;
+      try { ct = gerarContratoColaborador(colabId, 'sublocacao_ia'); }
+      catch (error) { toast(error.message, 'warn'); return; }
       m.close();
-      const ct = gerarContratoColaborador(colabId, 'sublocacao_ia');
       toast('Instrumento de Cessão e Comodato IA gerado!');
       location.hash = `#/contrato/${ct.id}`;
       return;
@@ -487,9 +499,9 @@ export function abrirDossie(colabId, after) {
 export function abrirVisualizadorArquivo(doc) {
   let content = '';
   if (doc.tipoMime?.startsWith('image/') || (doc.dados && doc.dados.startsWith('data:image/'))) {
-    content = `<div style="text-align:center;max-height:75vh;overflow:auto"><img src="${doc.dados}" alt="${esc(doc.nomeOriginal)}" style="max-width:100%;border-radius:10px;box-shadow:var(--shadow)"></div>`;
+    content = `<div style="text-align:center;max-height:75vh;overflow:auto"><img src="${esc(doc.dados)}" alt="${esc(doc.nomeOriginal)}" style="max-width:100%;border-radius:10px;box-shadow:var(--shadow)"></div>`;
   } else if (doc.tipoMime === 'application/pdf' || (doc.dados && doc.dados.startsWith('data:application/pdf'))) {
-    content = `<iframe src="${doc.dados}" style="width:100%;height:75vh;border:none;border-radius:10px"></iframe>`;
+    content = `<iframe src="${esc(doc.dados)}" style="width:100%;height:75vh;border:none;border-radius:10px"></iframe>`;
   } else {
     content = `
       <div class="empty">
@@ -771,7 +783,7 @@ export function render(main) {
     <div class="top">
       <div>
         <h1>Colaboradores &amp; Prestadores</h1>
-        <p>Gestão de equipe autônoma, blindagem trabalhista (Art. 3º CLT), arquivo de documentos e comodato de IA.</p>
+        <p>Cadastro de equipe, documentos e minutas separadas para PJ, autônomos e empregados CLT.</p>
       </div>
       <div class="actions">
         <button class="btn" id="btn-funcoes">${ICON.pen} Funções & multas</button>
@@ -869,7 +881,7 @@ export function render(main) {
 
     const tb = main.querySelector('#tb-colab');
     if (!filtered.length) {
-      tb.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="big">👥</div><h3>Nenhum colaborador ou prestador encontrado</h3><p>Cadastre seus prestadores PJ para arquivar documentos e emitir contratos com blindagem jurídica.</p></div></td></tr>`;
+      tb.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="big">👥</div><h3>Nenhum colaborador ou prestador encontrado</h3><p>Cadastre a equipe, escolha o regime e organize os documentos e contratos.</p></div></td></tr>`;
       return;
     }
 

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PRÉVIA · Fizgo · Propostas & Contratos</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Allison&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito:ital,wght@0,300;0,400;0,600;0,700;0,800;1,400&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/app.css">
+  <link rel="stylesheet" href="../css/onboarding.css">
+  <link rel="stylesheet" href="../css/doc.css">
+  <link rel="stylesheet" href="../css/proposta.css">
+  <link rel="stylesheet" href="../css/form-experience.css">
+  <link rel="stylesheet" href="../css/intake-premium.css">
+  <link rel="stylesheet" href="../css/editorial-premium.css">
+  <link rel="stylesheet" href="../css/workshop.css">
+  <link rel="stylesheet" href="../css/personalizacao.css">
+  <link rel="stylesheet" href="../css/email.css">
+  <link rel="stylesheet" href="../css/meeting-operations.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
+</head>
+<body><div style="background:#ebf4dd;border-bottom:1px solid #b9d2a8;padding:12px 20px;color:#294b37;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font:12px system-ui"><strong>PRÉVIA · DADOS FICTÍCIOS · SEM GRAVAÇÃO NO BANCO</strong><button class="btn btn-sm" id="demo-onb">Onboarding</button><button class="btn btn-sm" id="demo-ali">Alinhamento</button><button class="btn btn-sm" id="demo-ops">Equipe e SLA</button><button class="btn btn-sm" id="demo-guide">Guia do Cliente</button></div><main id="main" style="margin:0;width:100%"></main><div id="modal-root"></div><div id="toasts"></div><div id="print-root"></div>
+<script type="module">
+import { store, freshState } from '../js/store.js';
+import { novaProposta, novaOpcaoLivre, gerarContrato, novoOnboarding } from '../js/flow.js';
+import { initStrategy } from '../js/onboarding-strategy.js';
+import { render } from '../js/views/onboarding.js';
+import { templateFromSession } from '../js/meeting-templates.js';
+const previewFetch = window.fetch.bind(window);
+window.fetch = (input, options = {}) => { if (!['GET','HEAD'].includes(String(options.method || 'GET').toUpperCase())) return Promise.reject(Error('Esta é uma prévia com dados fictícios. Abra o sistema principal para salvar ou publicar.')); return previewFetch(input, options); };
+store.state = freshState(); store.save = () => {}; store.saveNow = async () => {}; store.load = async () => store.state;
+const cli={id:'demo-cliente-operacao',nome:'Clínica Horizonte · Demonstração',nomeFantasia:'Clínica Horizonte',contato:'Responsável QA',whatsapp:''}; store.state.clientes.push(cli);
+const p=novaProposta(cli.id); p.nicho='endocrinologia';
+p.opcoes=[{...novaOpcaoLivre('Conteúdo e tráfego'),valorMensalFinalManual:2500,escopoLivre:'Planejamento mensal de conteúdo\n6 artes para Instagram\n4 vídeos curtos por mês\nGestão de tráfego Meta e Google\nRelatório de desempenho e reunião de alinhamento'}];
+const ct=gerarContrato(p.id,p.opcoes[0].id); ct.params.aprovacaoHoras=48;ct.params.antecedenciaEntregaDias=2;
+const s=novoOnboarding({clienteId:cli.id,contratoId:ct.id});initStrategy(s); s.estrategia.nicho='endocrinologia';
+s.responsavelFizgo='Camila Lima';s.participantes='Responsável da clínica · Camila · Rafael';
+const op=s.operacao;op.passagem.objetivo='Fortalecer o posicionamento da clínica e atrair contatos alinhados à capacidade de atendimento.';
+op.equipe.forEach((person,i)=>{person.nome=['Camila Lima','Rafael Moura','André Rocha','Bruna Costa','Larissa Faria','Marina Alves'][i];person.contato=['Atendimento no canal do projeto','Tráfego e estratégia','Copy e roteiros','Design de conteúdo','Produção de vídeo','Financeiro'][i];});
+op.combinados.aprovador='Responsável da clínica';op.combinados.contatoAprovador='Canal oficial do projeto';op.combinados.revisaoTecnica='Conteúdo médico revisado pelo profissional responsável antes da publicação.';op.combinados.validadoPor='Responsável da clínica';
+op.ferramentas.forEach(t=>{t.status='Acesso confirmado';t.responsavel='Camila Lima';});
+s.metas.dias30='Validar o posicionamento, organizar os acessos e apresentar o primeiro planejamento.';s.metas.dias60='Revisar qualidade dos contatos, mensagens e desempenho do conteúdo.';s.metas.dias90='Avaliar os dados observados e definir o próximo ciclo de testes.';
+const ali=novoOnboarding({clienteId:cli.id,tipo:'alinhamento'});initStrategy(ali);ali.clienteNome=cli.nomeFantasia;
+Object.assign(ali.operacao.alinhamento,{periodoInicio:'2026-10-01',periodoFim:'2026-11-15',percepcao:'O planejamento ficou mais claro e o time respondeu com agilidade. Queremos antecipar a aprovação das artes.',melhorias:'Consolidar os ajustes em um único retorno e definir um substituto para aprovações durante viagens.',planosEmpresa:'Abrir novos horários de consulta e divulgar a agenda de início de ano.',oportunidades:'Estudar uma campanha educativa focada em saúde metabólica, com verba e capacidade validadas.',decisao:'Priorizar a nova agenda e testar duas linhas de conteúdo.',proximaData:'2026-12-15',acoes:[{id:'qa1',acao:'Validar agenda e capacidade de atendimento',responsavel:'Responsável da clínica',prazo:'2026-11-24',status:'Pendente'},{id:'qa2',acao:'Apresentar duas linhas de conteúdo',responsavel:'André Rocha',prazo:'2026-11-26',status:'Em andamento'}]});
+const main=document.getElementById('main');
+function open(session,query=''){render(main,session.id+query);}
+document.getElementById('demo-onb').onclick=()=>open(s);document.getElementById('demo-ali').onclick=()=>open(ali);document.getElementById('demo-ops').onclick=()=>open(s,'?operacao');document.getElementById('demo-guide').onclick=()=>{open(s);setTimeout(()=>main.querySelector('#hdr-guide')?.click(),0);};
+store.state.settings.modelosReuniao=[templateFromSession(s,'Onboarding médico · modelo demonstrativo','endocrinologia'),templateFromSession(ali,'Alinhamento estratégico · modelo demonstrativo','geral')];
+open(s);
+</script></body></html>

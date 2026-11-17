@@ -1,0 +1,169 @@
+{
+  "data": "2026-11-13T22:13:53.104Z",
+  "modulos": 72,
+  "regras": [
+    "no-unused-vars",
+    "no-undef",
+    "no-empty",
+    "no-unreachable",
+    "no-duplicate-imports"
+  ],
+  "opcoes": {
+    "argumentosNaoUsados": "ignorados por compatibilidade de interfaces",
+    "catchVazio": "permitido para fallback intencional"
+  },
+  "problemas": [],
+  "grafo": {
+    "entradas": [
+      "js/app.js",
+      "js/briefing-publico.js"
+    ],
+    "importacoesInvalidas": [],
+    "semCaminhoDeUso": []
+  },
+  "observacao": "A análise estática não substitui testes funcionais ou inspeção visual.",
+  "revisao": "Revisão de bugs de dados, formulários, fluxos comerciais, integrações e APIs",
+  "estado": {
+    "versao": 18,
+    "cadastrosNovos": "Sem clientes, contratos ou colaboradores de exemplo",
+    "dadosExistentes": "Preservados pela migração e importação de personalização"
+  },
+  "funcionalidades": [
+    "Recibos com confirmação de recebimento, numeração, histórico, cancelamento e PDF",
+    "Snapshot de emissor, identidade e texto na emissão",
+    "Marca geral e logos/temas por área",
+    "Identidade e textos publicados na versão do formulário público",
+    "Campos agrupados e grupos repetíveis editáveis",
+    "Exportação de configuração e modelo neutro sem registros comerciais ou token de assinatura"
+  ],
+  "testes": {
+    "javascript": {
+      "arquivos": 11,
+      "resultado": "passou",
+      "comando": "npm test"
+    },
+    "python": {
+      "testes": 57,
+      "resultado": "passou",
+      "comando": "npm run test:python"
+    },
+    "dom": {
+      "resultado": "passou",
+      "biblioteca": "linkedom 0.18.12, instalação temporária fora do projeto",
+      "verificado": [
+        "Personalização aplicada em nome, cor, tema e navegação",
+        "Editor de campos agrupados preserva identificadores",
+        "Emissão e cancelamento pela interface com dados em memória",
+        "Inicialização real de js/app.js e rotas Configurações → Recibos → Novo recibo",
+        "Painel de e-mails: configuração, edição após atualização automática e segredos fora do estado do navegador",
+        "Etapas de e-mail, destinatário, espera numérica, reordenação, prévia isolada e teste sem ativar a fila",
+        "Histórico de mensagens e cancelamento pela interface",
+        "Inicialização real de js/app.js e rotas E-mails → Configurações/E-mails",
+        "30 rotas e 21 abas com dados em memória, incluindo prévias de proposta e contrato",
+        "Formulário público: bloco opcional, conclusão e confirmação perdida",
+        "Configurações: troca de aba durante a consulta assíncrona",
+        "Mensagens de erro tratadas como texto"
+      ],
+      "limite": "Sem motor de layout. Setter de select.value emulado para compatibilidade com a biblioteca."
+    },
+    "sintaxePython": "Oito módulos válidos; 57 testes Python passaram",
+    "diffCheck": "passou",
+    "http": {
+      "resultado": "11 verificações HTTP passaram: app, relatório, novo módulo, configuração sem segredos, proteção dos arquivos privados e bloqueio de host/origem externos. Servidor reiniciado em localhost:3005."
+    },
+    "visual": {
+      "status": "pendente",
+      "motivo": "Host de acesso ao navegador indisponível na tentativa desta revisão.",
+      "pdf": "Sem inspeção visual nesta revisão."
+    }
+  },
+  "limites": [
+    "Personalização por base/instalação, sem contas multiempresa ou isolamento por usuário",
+    "Armazenamento comercial no navegador; formulários públicos continuam no servidor",
+    "Envio de e-mail depende da configuração escolhida pela empresa"
+  ],
+  "proposta": {
+    "modelo": "Modelo anterior preservado",
+    "alteracao": "Respeita logos, cores e fontes configurados pela empresa"
+  },
+  "documentacao": "docs/RECIBOS-PERSONALIZACAO.html",
+  "validacaoAnterior": {
+    "data": "2026-11-13T11:25:58.980Z",
+    "modulos": 62,
+    "registro": "docs/ESTRATEGIA-CONTEUDO.html"
+  },
+  "uploadLogo": {
+    "etapa": "Canais e materiais",
+    "formatos": [
+      "PNG",
+      "JPG",
+      "WebP",
+      "SVG sem scripts ou recursos externos",
+      "PDF"
+    ],
+    "tamanhoMaximoBytes": 1572864,
+    "armazenamento": "Anexo nas respostas privadas: IndexedDB no preenchimento local e SQLite nos formulários públicos",
+    "recursos": [
+      "Prévia",
+      "Trocar ou remover",
+      "Baixar pela equipe",
+      "Preservação de links antigos",
+      "Upload opcional incluído em versões padrão ainda em preenchimento",
+      "Consulta de atualizações evita retransmitir arquivos que não mudaram"
+    ],
+    "validacao": [
+      "Tipos, tamanho e conteúdo conferidos no navegador e no servidor",
+      "Conteúdo e nome do arquivo normalizados",
+      "Dados não expostos na leitura pública",
+      "Progresso e relatórios tratam arquivos como anexos",
+      "Interações de seleção e remoção exercitadas em DOM com FileReader simulado"
+    ],
+    "visual": "Sem inspeção visual no navegador nesta revisão."
+  },
+  "documentacaoResend": "docs/RESEND.html",
+  "resend": {
+    "gatilho": "Conclusão do formulário de entrada público ou local; rascunhos não disparam",
+    "destinoInternoPadrao": "suporte@fizgodigital.com.br",
+    "fluxo": "Aviso interno habilitado e confirmação ao responsável opcional, inicialmente desabilitada",
+    "personalizacao": "Até 12 etapas; audiência, assunto, mensagem, variáveis, cor, marca e espera desde a conclusão",
+    "fila": "SQLite privado, tentativas progressivas até cinco vezes, cancelamento e revisão de envios incertos",
+    "duplicatas": "Uma etapa por evento; chave de idempotência estável e conteúdo congelado na primeira tentativa; revisão após 23 horas",
+    "eventos": "Assinatura Svix HMAC, janela de cinco minutos, deduplicação, reconciliação de eventos antecipados e proteção contra regressão de estado",
+    "credenciais": "Arquivo privado no servidor com permissão 0600; nunca devolvidas pela API ou salvas em IndexedDB",
+    "compatibilidade": "SMTP existente preservado como opção de provedor",
+    "operacaoAtual": "Resend sem chave ou segredo cadastrados; processamento automático inativo; nenhum e-mail real enviado nos testes",
+    "testes": [
+      "Payload HTTPS, autenticação, idempotência e classificação de erros com transporte simulado",
+      "Fila persistente, deduplicação, espera, pausa, tentativas, limite, recuperação e janela de revisão",
+      "Prévia sem envio, teste isolado e controle de acesso administrativo",
+      "Fixture de assinatura oficial Svix, assinatura inválida, evento duplicado, evento antecipado e devolução",
+      "Conclusão real do endpoint de formulário com confirmação opcional e sem respostas privadas no e-mail",
+      "Repetição de um evento após reordenar ou adicionar etapas não gera novos avisos"
+    ],
+    "limites": [
+      "Envio real e entrega externa aguardam chave, domínio e remetente configurados pelo usuário",
+      "Servidor em execução necessário; webhooks exigem URL pública HTTPS",
+      "Consulta manual exige permissão de leitura; aceitação pela API difere de entrega ao servidor de destino",
+      "Dados privados do servidor não são criptografados pelo aplicativo; configuração por instalação"
+    ]
+  },
+  "revisaoBugs": {
+    "relatorio": "docs/BUGS-CORRIGIDOS.html",
+    "dados": "docs/revisao-bugs.json",
+    "pontosCorrigidos": 31,
+    "limites": [
+      "Inspeção visual e PDFs no navegador pendentes: o host de acesso ao navegador está indisponível.",
+      "Os testes de DOM usam medidas e select.value simulados; não verificam layout ou paginação real.",
+      "Resend e Autentique foram testados com transporte simulado, sem enviar e-mails ou criar documentos reais.",
+      "A proteção entre abas exige que as abas carreguem esta versão; atualizar as páginas abertas é necessário.",
+      "A revisão cobre os caminhos listados e não comprova ausência de toda falha possível."
+    ],
+    "multiplasAbas": "Revisão verificada atomicamente em IndexedDB; teste com duas instâncias independentes e gravações serializadas."
+  },
+  "revisaoComplementar": {
+    "documento": "docs/REVISAO-ATUAL.html",
+    "evidencias": "docs/revisao-atual.json",
+    "situacao": "11 grupos de falhas abertas, reproduzidos em 13 cenários adicionais. Os testes existentes continuam passando.",
+    "escopoDoTesteAnteriorDeMigracao": "v16 → v18; as migrações v13/v14 exigem correção adicional."
+  }
+}

@@ -1,16 +1,24 @@
 // Utilitários gerais: formatação BR, datas, valores por extenso, markdown leve e toasts.
 
-export const $ = (s, el = document) => el.querySelector(s);
-export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-
 export const uid = (p = 'id') => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 export const clone = (o) => JSON.parse(JSON.stringify(o));
+// Síntese para lâminas; o texto completo permanece nos campos e relatórios.
+export function excerpt(value, limit = 180) {
+  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+  if (text.length <= limit) return text;
+  const piece = text.slice(0, limit), lastSpace = piece.lastIndexOf(' ');
+  return piece.slice(0, lastSpace > limit / 2 ? lastSpace : limit).trim() + '…';
+}
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const num = (v) => {
   if (typeof v === 'number') return isFinite(v) ? v : 0;
   if (v == null || v === '') return 0;
+  if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(String(v).trim())) {
+    const direct = Number(v);
+    return Number.isFinite(direct) ? direct : 0;
+  }
   let s = String(v).trim().replace(/[^\d,.-]/g, '');
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   const n = parseFloat(s);
@@ -37,16 +45,33 @@ export const today = () => {
 };
 const parseISO = (iso) => {
   if (!iso) return null;
-  const [y, m, d] = String(iso).split('T')[0].split('-').map(Number);
-  return new Date(y, m - 1, d);
+  const date = String(iso).split('T')[0];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const [y, m, d] = date.split('-').map(Number);
+  const result = new Date(0);
+  result.setFullYear(y, m - 1, d);
+  result.setHours(12, 0, 0, 0);
+  return y > 0 && result.getFullYear() === y && result.getMonth() === m - 1 && result.getDate() === d ? result : null;
 };
 const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const addDays = (iso, n) => { const d = parseISO(iso) || new Date(); d.setDate(d.getDate() + Number(n || 0)); return toISO(d); };
-export const addMonths = (iso, n) => { const d = parseISO(iso) || new Date(); d.setMonth(d.getMonth() + Number(n || 0)); return toISO(d); };
-export const diffDays = (fromISO, toISOStr) => Math.round((parseISO(toISOStr) - parseISO(fromISO)) / 86400000);
+export const addDays = (iso, n) => { const d = parseISO(iso) || (iso ? null : new Date()); if (!d) return ''; d.setDate(d.getDate() + Number(n || 0)); return toISO(d); };
+export const addMonths = (iso, n) => {
+  const d = parseISO(iso) || (iso ? null : new Date());
+  if (!d) return '';
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + Number(n || 0));
+  const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, lastDay));
+  return toISO(d);
+};
+export const diffDays = (fromISO, toISOStr) => {
+  const from = parseISO(fromISO), to = parseISO(toISOStr);
+  return from && to ? Math.round((to - from) / 86400000) : NaN;
+};
 export const fmtDate = (iso) => { const d = parseISO(iso); return d ? d.toLocaleDateString('pt-BR') : '—'; };
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-export const dataExtenso = (iso) => { const d = parseISO(iso) || new Date(); return `${String(d.getDate()).padStart(2, '0')} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`; };
+export const dataExtenso = (iso) => { const d = parseISO(iso) || (iso ? null : new Date()); return d ? `${String(d.getDate()).padStart(2, '0')} de ${MESES[d.getMonth()]} de ${d.getFullYear()}` : '—'; };
 
 // ---------- Números por extenso ----------
 const UN = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
@@ -107,10 +132,10 @@ export const valorTxt = (v) => `${brl(v)} (${reaisExtenso(v)})`;
 // ---------- Documentos ----------
 export const onlyDigits = (s) => String(s || '').replace(/\D/g, '');
 export function fmtDoc(v) {
-  const c = onlyDigits(v);
+  const c = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!c) return '';
-  if (c.length <= 11) return c.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
-  return c.slice(0, 14).replace(/(\d{2})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1/$2').replace(/(\d{4})(\d{1,2})$/, '$1-$2');
+  if (/^\d{1,11}$/.test(c)) return c.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  return [...c.slice(0, 14)].map((char, i) => (i === 2 || i === 5 ? '.' : i === 8 ? '/' : i === 12 ? '-' : '') + char).join('');
 }
 export const fmtCep = (v) => onlyDigits(v).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
 export function fmtPhone(v) {
@@ -149,7 +174,9 @@ export const md = (text) => mdBlocks(text).join('');
 // ---------- Diversos ----------
 export function debounce(fn, ms = 250) {
   let t;
-  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+  const run = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+  run.cancel = () => clearTimeout(t);
+  return run;
 }
 
 export function getPath(obj, path) {
@@ -157,6 +184,7 @@ export function getPath(obj, path) {
 }
 export function setPath(obj, path, val) {
   const keys = path.split('.');
+  if (keys.some(k => ['__proto__', 'constructor', 'prototype'].includes(k))) throw Error('Campo de dados inválido.');
   let o = obj;
   keys.slice(0, -1).forEach((k) => { if (o[k] == null || typeof o[k] !== 'object') o[k] = {}; o = o[k]; });
   o[keys[keys.length - 1]] = val;
@@ -167,7 +195,8 @@ export function toast(msg, type = 'ok', ms = 3200) {
   if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
-  el.innerHTML = `<span class="toast-dot"></span><span>${msg}</span>`;
+  el.innerHTML = '<span class="toast-dot"></span><span></span>';
+  el.lastElementChild.textContent = String(msg ?? '');
   box.appendChild(el);
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, ms);
 }
@@ -200,6 +229,13 @@ export const preencher = (tpl, vars) => String(tpl || '').replace(/\{(\w+)\}/g, 
 export function waLink(telefone, texto) {
   const tel = onlyDigits(telefone);
   return `https://wa.me/${tel ? (tel.length <= 11 ? '55' + tel : tel) : ''}?text=${encodeURIComponent(texto)}`;
+}
+
+export function safeHttpUrl(value) {
+  try {
+    const url = new URL(String(value || '').trim());
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
 }
 
 export function download(filename, content, type = 'application/json') {
