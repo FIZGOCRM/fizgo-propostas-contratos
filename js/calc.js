@@ -84,7 +84,7 @@ export function calcOpcao(op, regras = {}) {
     regras.kickoffBase === 'cheia' ? baseCheia : inicialMeses ? inicialFinal : final;
   const kickoff = temMensal && op.kickoff !== false ? round2((kickoffBase * kickoffPct) / 100) : 0;
 
-  // Parcelamento / Divisão Mensal de Pacote Fechado (ex.: Festa Queijos e Vinhos - valor fechado dividido por mês)
+  // Parcelamento / Divisão Mensal de Pacote Fechado
   const parc = op.parcelamento || {};
   const formaUnico =
     parc.modo ||
@@ -128,7 +128,7 @@ export function calcOpcao(op, regras = {}) {
   );
   const verba = Math.max(0, ...linhas.map((l) => num(l.verba)));
 
-  // Comissão / Taxa de Sucesso (% sobre ganhos / faturamento a partir de R$ X, ex.: Queijos e Vinhos acima de R$ 200.000,00)
+  // Comissão / Taxa de Sucesso (% sobre ganhos / faturamento a partir de uma meta em R$)
   const com = op.comissao || {};
   const temComissao = Boolean(
     (com.ativo ?? regras.comissaoAtiva) && num(com.percentual ?? regras.comissaoPct) > 0,

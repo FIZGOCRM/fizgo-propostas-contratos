@@ -4,6 +4,7 @@ import { ICON } from '../icons.js';
 import { esc, brlShort, waLink, toast } from '../util.js';
 import { alertas, statusProposta, valorPrincipal, novaProposta, novoOnboarding, mensagemProposta, mensagemContrato, registrarFollowup } from '../flow.js';
 import { calcOpcao } from '../calc.js';
+import { isContratoEquipe } from '../contract-defaults.js';
 
 export function render(main) {
   const st = store.state;
@@ -11,7 +12,8 @@ export function render(main) {
   const decididas = props.filter((p) => ['Aprovada', 'Recusada'].includes(p.status) || statusProposta(p) === 'Expirada');
   const aprovadas = props.filter((p) => p.status === 'Aprovada');
   const conversao = decididas.length ? Math.round((aprovadas.length / decididas.length) * 100) : 0;
-  const ativos = st.contratos.filter((c) => c.status === 'Assinado');
+  // Só contratos de clientes: o custo da equipe não é receita.
+  const ativos = st.contratos.filter((c) => c.status === 'Assinado' && !isContratoEquipe(c));
   const mrr = ativos.reduce((a, c) => {
     const calc = calcOpcao(c.opcao, c.params);
     const valMes = c.mensalidadeVigente || calc.final || (calc.formaUnico === 'parcelado_mensal' && calc.parcelasUnico > 1 ? calc.valorParcelaUnico : 0);
@@ -30,11 +32,11 @@ export function render(main) {
 
   main.innerHTML = `
     <div class="hero">
-      <div><h2>Bora vender, <span>${esc(st.settings.empresa.nomeFantasia || "Sua empresa")}!</span></h2><p>Propostas flexíveis (3 meses + demais), pacotes de eventos parcelados, contratos e apresentações estilo Google Slides no mesmo fluxo.</p></div>
+      <div><h2>Bora vender, <span>${esc(st.settings.empresa.nomeFantasia || "Sua empresa")}!</span></h2><p>Propostas, contratos de clientes e apresentações no mesmo fluxo. Os números deste painel são só de clientes.</p></div>
       <div class="actions" style="flex-wrap:wrap">
         <button class="btn btn-go" data-act="nova">${ICON.plus} Nova proposta</button>
         <button class="btn btn-dark" data-act="novo-onb">${ICON.play} Apresentação / Onboarding</button>
-        <a class="btn" href="#/contratos">${ICON.sign} Contratos & Eventos</a>
+        <a class="btn" href="#/contratos">${ICON.sign} Contratos de clientes</a>
         <a class="btn" href="#/clientes">${ICON.users} Clientes</a>
       </div>
     </div>

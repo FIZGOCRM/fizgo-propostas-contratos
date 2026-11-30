@@ -211,7 +211,7 @@ function renderLista(main, abaInicial = 'sessoes') {
         </div>
         <div class="field c8">
           <label class="lbl">Nome do Cliente / Empresa</label>
-          <input class="in" id="n-clinome" placeholder="Ex.: Rotary Clube / Clínica Exemplo">
+          <input class="in" id="n-clinome" placeholder="Ex.: Clínica Exemplo">
         </div>
         <div class="field c4">
           <label class="lbl">Data da Reunião</label>

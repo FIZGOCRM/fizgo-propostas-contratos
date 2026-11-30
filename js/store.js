@@ -227,6 +227,18 @@ function migrar(st) {
     }
     st.versao=19;
   }
+  if (st.versao < 21) {
+    // v20: minuta PJ revisada contra pejotização (escopo por função, autonomia na prática, preço em vez de remuneração).
+    // Atualiza só os modelos-padrão; contratos já criados não mudam.
+    for (const id of ['rev_202611_colaborador_mei', 'colaborador_autonomo']) {
+      const novo = DEFAULT_MODELOS.find((m) => m.id === id);
+      const i = st.modelos.findIndex((m) => m.id === id);
+      if (!novo) continue;
+      if (i < 0) st.modelos.push(clone(novo));
+      else st.modelos[i] = { ...st.modelos[i], clausulas: clone(novo.clausulas), revisaoJuridica: clone(novo.revisaoJuridica) };
+    }
+    st.versao = 21;
+  }
   const emailAnterior = 'suporte@fizgo.com.br';
   const emailCorreto = 'suporte@fizgodigital.com.br';
   if (st.settings.onboardingEntrada?.notifyEmail === emailAnterior) st.settings.onboardingEntrada.notifyEmail = emailCorreto;
@@ -238,7 +250,7 @@ function migrar(st) {
 
 export function freshState() {
   return {
-    versao: 19,
+    versao: 21,
     settings: clone(DEFAULT_SETTINGS),
     catalogo: { itens: clone(DEFAULT_ITENS), planos: clone(DEFAULT_PLANOS), escopos: clone(DEFAULT_ESCOPOS), segmentos: clone(DEFAULT_SEGMENTOS), funcoes: clone(DEFAULT_FUNCOES) },
     modelos: clone(DEFAULT_MODELOS),

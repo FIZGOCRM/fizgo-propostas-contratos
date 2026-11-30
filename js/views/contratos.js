@@ -5,19 +5,18 @@ import { ICON } from '../icons.js';
 import { esc, fmtDate, brlShort, addDays, addMonths, diffDays, today, waLink, toast, fileToDataURL, num } from '../util.js';
 import { statusChip, confirmDialog, modal } from '../ui.js';
 import { calcOpcao } from '../calc.js';
+import { PADRAO_EVENTO } from '../contract-defaults.js';
 import { aplicarCondicoes, criarContratoDireto, criarContratoPacoteEvento, criarContratoUploadOuLivre, gerarContrato, gerarContratoColaborador, mensagemContrato, novoOnboarding } from '../flow.js';
 
 const FILTROS_STATUS = ['Todos', 'Rascunho', 'Enviado', 'Assinado', 'Encerrado'];
 
-export const isContratoPrestador = (ct) => Boolean(
-  ct.colaboradorId ||
-  ct.modeloId === 'colaborador_mei' ||
-  ct.modeloId === 'sublocacao_ia' ||
-  ct.partes === 'prestador'
-);
+import { isContratoEquipe } from '../contract-defaults.js';
+export const isContratoPrestador = isContratoEquipe;
+export function unmount() {}
 
-export function render(main) {
-  let abaAtiva = 'clientes'; // 'clientes' | 'prestadores'
+// Duas áreas separadas: #/contratos (clientes) e #/contratos-equipe (prestadores, autônomos e CLT).
+export function render(main, area = '') {
+  let abaAtiva = area === 'equipe' ? 'prestadores' : 'clientes';
   let filtroStatus = 'Todos';
   let filtroPeriodo = 'todas';
   let filtroModelo = 'todos';
@@ -27,25 +26,25 @@ export function render(main) {
   main.innerHTML = `
     <div class="top">
       <div>
-        <h1>Contratos Jurídicos</h1>
-        <p>Minutas personalizáveis, controle de vigência e assinatura eletrônica para clientes e equipe.</p>
+        <h1>${abaAtiva === 'clientes' ? 'Contratos de clientes' : 'Contratos da equipe'}</h1>
+        <p>${abaAtiva === 'clientes' ? 'Contratos de venda: planos, projetos e pacotes de evento, com vigência, kickoff e assinatura eletrônica.' : 'Contratos de prestadores PJ, autônomos e CLT: escopo, entregas, valor e assinatura. Não entram na receita.'}</p>
       </div>
       <div class="actions">
         <button class="btn btn-go" id="btn-wiz-ct">
           ${ICON.plus} Novo Contrato
         </button>
-        <button class="btn btn-dark" id="btn-evento-ct" title="Emitir contrato de prestação única ou pacote fechado até a data do evento (ex.: Festa Queijos e Vinhos - Rotary Clube)">
+        ${abaAtiva === 'clientes' ? `<button class="btn btn-dark" id="btn-evento-ct" title="Modelo de contrato de prestação única ou pacote fechado até a data de um evento">
           🎉 Pacote Fechado / Evento
         </button>
         <button class="btn" id="btn-upload-ct" title="Subir qualquer contrato em PDF/imagem ou colar texto personalizado">
           ${ICON.upload} Subir Qualquer Contrato
         </button>
-        <a class="btn" href="#/propostas">${ICON.file} Ir para Propostas</a>
+        <a class="btn" href="#/propostas">${ICON.file} Ir para Propostas</a>` : `<a class="btn" href="#/colaboradores">${ICON.users} Ir para Colaboradores</a>`}
       </div>
     </div>
 
     <!-- Seletor de Aba Estrita: Clientes vs Prestadores -->
-    <div style="display:flex;gap:10px;margin-bottom:18px;border-bottom:2px solid var(--line);padding-bottom:12px;flex-wrap:wrap">
+    <div hidden style="display:none">
       <button class="btn-tab-switch active" id="tab-clientes" style="display:flex;align-items:center;gap:8px;padding:9px 18px;border-radius:10px;font-size:14px;font-weight:700;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer">
         <span>🏢 Contratos com Clientes</span>
         <span class="badge" id="badge-count-cli" style="background:rgba(255,255,255,.25);color:#fff;padding:2px 8px;border-radius:99px;font-size:12px">0</span>
@@ -130,7 +129,9 @@ export function render(main) {
     } else {
       sel.innerHTML = `
         <option value="todos">🤝 Todos os contratos de prestadores</option>
-        <option value="colaborador_mei">🤝 Prestador de Serviços (MEI com SLAs)</option>
+        <option value="colaborador_mei">🤝 Prestador de serviços (PJ)</option>
+        <option value="colaborador_autonomo">🧾 Autônomo (pessoa física)</option>
+        <option value="colaborador_clt">📋 CLT</option>
         <option value="sublocacao_ia">💻 Cessão Coworking & Comodato de IA</option>
         <option value="contrato_livre">📤 Contrato Personalizado / Subido</option>
       `;
@@ -237,13 +238,13 @@ export function render(main) {
     } else {
       // Prestadores & MEI
       const assinados = currentList.filter((c) => c.status === 'Assinado');
-      const custoMensal = assinados.reduce((a, c) => a + (c.mensalidadeVigente || calcOpcao(c.opcao, c.params).final), 0);
+      const custoMensal = assinados.filter((c) => (c.params?.periodicidadePrestador || 'Mensal') === 'Mensal').reduce((a, c) => a + (c.mensalidadeVigente || calcOpcao(c.opcao, c.params).final), 0);
       const emAssinatura = currentList.filter((c) => c.status === 'Enviado');
       const cowIAs = currentList.filter((c) => c.modeloId === 'sublocacao_ia' && c.status === 'Assinado');
 
       main.querySelector('#kpi-row-ct').innerHTML = `
         <div class="kpi-card" style="border-top:3px solid #E65100">
-          <span class="kpi-label">${ICON.wallet} Custo Mensal PJ (Folha MEI)</span>
+          <span class="kpi-label">${ICON.wallet} Custo fixo mensal da equipe</span>
           <div class="kpi-val" style="color:#D84315">${brlShort(custoMensal)}</div>
           <span class="kpi-sub">${assinados.length} prestador${assinados.length === 1 ? '' : 'es'} ativo${assinados.length === 1 ? '' : 's'}</span>
         </div>
@@ -294,7 +295,7 @@ export function render(main) {
     let list = currentList.filter((ct) => {
       if (filtroStatus !== 'Todos' && ct.status !== filtroStatus) return false;
       if (!matchPeriodo(ct.dataInicio || ct.criadoEm, filtroPeriodo)) return false;
-      if (filtroModelo !== 'todos' && ct.modeloId !== filtroModelo) return false;
+      if (filtroModelo !== 'todos' && ct.modeloId !== filtroModelo && ct.revisaoJuridica?.baseId !== filtroModelo) return false;
 
       if (q) {
         const k = ct.contratante || {};
@@ -379,22 +380,29 @@ export function render(main) {
         </tr>`;
       } else {
         // Prestador
+        const colab = store.find('colaboradores', ct.colaboradorId);
+        const regime = ct.regimeContratacao || (colab?.tipo === 'CLT' ? 'CLT' : colab?.tipo === 'PF' ? 'PF' : 'PJ');
         const tipoLabel = ct.modeloId === 'sublocacao_ia'
           ? `<span class="doc-badge-pill warn">Coworking & IA</span> Cessão de Espaço`
-          : `<span class="doc-badge-pill ok">MEI Autônomo</span> Prestador com SLAs`;
+          : `<span class="doc-badge-pill ok">${regime === 'CLT' ? 'CLT' : regime === 'PF' ? 'Autônomo' : 'Prestador PJ'}</span> ${esc(ct.tipoServico || colab?.cargo || 'Prestação de serviços')}`;
+        const per = ct.params?.periodicidadePrestador || 'Mensal';
+        const valorTxtPrest = per === 'Por Cliente' ? `${brlShort(c.final)}<span class="small muted">/cliente</span>`
+          : per === 'Por Projeto' ? `${brlShort(c.unicoTotal || c.final)}<span class="small muted">/projeto</span>`
+          : per === 'Por Hora' ? `${brlShort(c.final)}<span class="small muted">/hora</span>`
+          : c.final > 0 ? `${brlShort(ct.mensalidadeVigente || c.final)}<span class="small muted">/mês</span>` : 'Só variável';
 
         return `<tr>
           <td>
             <a class="cell-main mono" style="text-decoration:none" href="#/contrato/${ct.id}">${esc(ct.numero)}</a>
-            <div class="cell-sub">contrato interno PJ</div>
+            <div class="cell-sub">contrato da equipe</div>
           </td>
           <td>
             <div class="cell-main">${esc(k.nome || k.nomeFantasia || '—')}</div>
-            <div class="cell-sub">${esc(k.documento || 'MEI')} · ${esc(ct.opcao.descricao || 'Prestador')}</div>
+            <div class="cell-sub">${esc(k.documento || '—')}</div>
           </td>
           <td class="small">${tipoLabel}</td>
           <td class="r mono">
-            <b style="font-size:14px;color:#D84315">${c.temMensal ? `${brlShort(ct.mensalidadeVigente || c.final)}<span class="small muted">/mês</span>` : 'Sem custo fixo'}</b>
+            <b style="font-size:14px;color:#D84315">${valorTxtPrest}</b>${num(ct.comissaoPct) > 0 ? `<div class="cell-sub" style="color:#0284C7;font-weight:700">+ ${ct.comissaoPct}% variável</div>` : ''}
           </td>
           <td class="small">
             A partir de ${fmtDate(ct.dataInicio)}
@@ -588,12 +596,12 @@ function abrirAssistenteContratoCliente(onDone) {
           <div class="pkg-price">R$ 2.990/mês</div>
         </div>
 
-        <!-- 7. Pacote Fechado por Evento / Prestação Única (Ex.: Rotary Clube - Festa Queijos e Vinhos) -->
+        <!-- 7. Pacote Fechado por Evento / Prestação Única -->
         <div class="wiz-pkg-card" data-origem="pacote_evento" style="border-color:var(--teal2)">
           <span class="pkg-badge">Pacote Fechado / Evento</span>
           <div class="pkg-ico">🎉</div>
           <div class="pkg-title">Prestação Única / Pacote até Data do Evento</div>
-          <div class="pkg-desc">Ideal para eventos (ex.: Festa Queijos e Vinhos - Rotary Clube) ou pacotes com prazo até a data do evento e taxa de rompimento específica.</div>
+          <div class="pkg-desc">Ideal para eventos ou pacotes com prazo até a data do evento e taxa de rompimento específica.</div>
           <div class="pkg-price">Pacote Fechado + Taxa de Rompimento</div>
         </div>
 
@@ -646,37 +654,33 @@ function abrirAssistenteContratoCliente(onDone) {
       return;
     }
     if (tipoOrigem === 'pacote_evento') {
-      const rotaryCli = st.clientes.find((c) => /rotary/i.test(c.nome || '') || /rotary/i.test(c.nomeFantasia || ''));
-      det.innerHTML = `
+          det.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
           <b style="color:var(--teal)">🎉 Configuração do Pacote Fechado / Evento (com Taxa de Rompimento Específica)</b>
-          <button type="button" class="btn btn-sm" id="btn-preset-rotary" style="background:var(--green-soft);border-color:var(--green-d);color:var(--teal3)">
-            🍷 Preencher exemplo: Festa Queijos e Vinhos (Rotary Clube)
-          </button>
         </div>
         <div class="fgrid">
           <div class="field c6">
             <label>Cliente Contratante (ou selecione abaixo)</label>
             <select class="in" id="wiz-ev-cli">
               <option value="">-- Digitar novo contratante ao lado --</option>
-              ${st.clientes.map((c) => `<option value="${c.id}" ${rotaryCli?.id === c.id ? 'selected' : ''}>${esc(c.nomeFantasia || c.nome)}</option>`).join('')}
+              ${st.clientes.map((c) => `<option value="${c.id}">${esc(c.nomeFantasia || c.nome)}</option>`).join('')}
             </select>
           </div>
           <div class="field c6">
             <label>Ou digite o Nome do Contratante (se novo)</label>
-            <input class="in" id="wiz-ev-nome-cli" placeholder="Ex.: Rotary Clube de Três Lagoas" value="${rotaryCli ? '' : 'Rotary Clube'}">
+            <input class="in" id="wiz-ev-nome-cli" placeholder="Razão social ou nome do contratante">
           </div>
           <div class="field c5">
             <label>Nome do Evento / Projeto (Pacote Fechado)</label>
-            <input class="in" id="wiz-ev-nome" value="Festa Queijos e Vinhos — Rotary Clube">
+            <input class="in" id="wiz-ev-nome" placeholder="Ex.: Inauguração, festa anual, lançamento">
           </div>
           <div class="field c3">
             <label>Data do Evento / Limite</label>
-            <input class="in" type="date" id="wiz-ev-data" value="${addDays(today(), 45)}">
+            <input class="in" type="date" id="wiz-ev-data">
           </div>
           <div class="field c4">
             <label>Valor Total do Pacote (R$)</label>
-            <div class="money"><input class="in" type="number" step="0.01" id="wiz-ev-valor" value="2500"></div>
+            <div class="money"><input class="in" type="number" step="0.01" id="wiz-ev-valor" placeholder="0,00"></div>
           </div>
           <div class="field c4">
             <label>Tipo de Taxa de Rompimento</label>
@@ -687,29 +691,18 @@ function abrirAssistenteContratoCliente(onDone) {
           </div>
           <div class="field c4">
             <label>Valor / % da Taxa de Rompimento</label>
-            <input class="in" type="number" step="0.01" id="wiz-ev-tr-val" value="50" title="Ex.: 50 para 50% do pacote ou 1500 para R$ 1.500,00">
+            <input class="in" type="number" step="0.01" id="wiz-ev-tr-val" value="${PADRAO_EVENTO.taxaRompimentoPct}" title="Ex.: 50 para 50% do pacote ou 1500 para R$ 1.500,00">
           </div>
           <div class="field c4">
             <label>Entrada na Assinatura (%)</label>
-            <input class="in" type="number" step="1" id="wiz-ev-entrada" value="50">
+            <input class="in" type="number" step="1" id="wiz-ev-entrada" value="${PADRAO_EVENTO.entradaPct}">
           </div>
           <div class="field c12">
             <label>Entregas inclusas no Pacote Fechado (1 por linha)</label>
-            <textarea class="in" rows="2" id="wiz-ev-entregas">Identidade Visual da Campanha & Criativos de Divulgação (Festa Queijos e Vinhos)
-Produção de Vídeos / Reels Promocionais & Gestão de Tráfego Pago até a Data do Evento</textarea>
+            <textarea class="in" rows="2" id="wiz-ev-entregas" placeholder="Ex.: Criativos de divulgação do evento&#10;Vídeos promocionais e gestão de tráfego até a data do evento"></textarea>
           </div>
         </div>
       `;
-      det.querySelector('#btn-preset-rotary')?.addEventListener('click', () => {
-        if (rotaryCli) det.querySelector('#wiz-ev-cli').value = rotaryCli.id;
-        det.querySelector('#wiz-ev-nome-cli').value = 'Rotary Clube';
-        det.querySelector('#wiz-ev-nome').value = 'Festa Queijos e Vinhos — Rotary Clube';
-        det.querySelector('#wiz-ev-valor').value = '2500';
-        det.querySelector('#wiz-ev-tr-tipo').value = 'pct';
-        det.querySelector('#wiz-ev-tr-val').value = '50';
-        det.querySelector('#wiz-ev-entrada').value = '50';
-        toast('Dados da Festa Queijos e Vinhos (Rotary Clube) preenchidos!');
-      });
       return;
     }
     if (tipoOrigem === 'proposta') {
@@ -768,13 +761,17 @@ Produção de Vídeos / Reels Promocionais & Gestão de Tráfego Pago até a Dat
     }
     if (tipoOrigem === 'pacote_evento') {
       const clienteId = root.querySelector('#wiz-ev-cli')?.value || '';
-      const nomeContratante = root.querySelector('#wiz-ev-nome-cli')?.value.trim() || 'Rotary Clube';
-      const nomeEvento = root.querySelector('#wiz-ev-nome')?.value.trim() || 'Festa Queijos e Vinhos';
-      const dataEvento = root.querySelector('#wiz-ev-data')?.value || addDays(today(), 45);
-      const valorPacote = num(root.querySelector('#wiz-ev-valor')?.value || 2500);
+      const nomeContratante = root.querySelector('#wiz-ev-nome-cli')?.value.trim() || '';
+      const nomeEvento = root.querySelector('#wiz-ev-nome')?.value.trim() || '';
+      const dataEvento = root.querySelector('#wiz-ev-data')?.value || '';
+      const valorPacote = num(root.querySelector('#wiz-ev-valor')?.value || 0);
+      if (!clienteId && !nomeContratante) return toast('Escolha o cliente ou informe o nome do contratante.', 'warn');
+      if (!nomeEvento) return toast('Informe o nome do evento ou do pacote.', 'warn');
+      if (!dataEvento) return toast('Informe a data do evento ou da entrega final.', 'warn');
+      if (!(valorPacote > 0)) return toast('Informe o valor do pacote fechado.', 'warn');
       const taxaRompimentoTipo = root.querySelector('#wiz-ev-tr-tipo')?.value || 'pct';
-      const taxaRompimentoValor = num(root.querySelector('#wiz-ev-tr-val')?.value || 50);
-      const entradaPct = num(root.querySelector('#wiz-ev-entrada')?.value || 50);
+      const taxaRompimentoValor = num(root.querySelector('#wiz-ev-tr-val')?.value || PADRAO_EVENTO.taxaRompimentoPct);
+      const entradaPct = num(root.querySelector('#wiz-ev-entrada')?.value || PADRAO_EVENTO.entradaPct);
       const entregaveisTexto = root.querySelector('#wiz-ev-entregas')?.value || '';
       ct = criarContratoPacoteEvento({
         clienteId,
@@ -834,7 +831,6 @@ Produção de Vídeos / Reels Promocionais & Gestão de Tráfego Pago até a Dat
 // -------------------------------------------------------------
 export function abrirModalSubirQualquerContrato(onDone, modoInicial = 'evento') {
   const st = store.state;
-  const rotaryCli = st.clientes.find((c) => /rotary/i.test(c.nome || '') || /rotary/i.test(c.nomeFantasia || ''));
   let modo = modoInicial; // 'evento' | 'upload' | 'texto'
   let arquivoSubido = null;
 
@@ -881,24 +877,24 @@ export function abrirModalSubirQualquerContrato(onDone, modoInicial = 'evento') 
             <label>Selecionar Cliente Cadastrado</label>
             <select class="in" id="ev-cli">
               <option value="">-- Ou digite um novo ao lado --</option>
-              ${st.clientes.map((c) => `<option value="${c.id}" ${rotaryCli?.id === c.id ? 'selected' : ''}>${esc(c.nomeFantasia || c.nome)}</option>`).join('')}
+              ${st.clientes.map((c) => `<option value="${c.id}">${esc(c.nomeFantasia || c.nome)}</option>`).join('')}
             </select>
           </div>
           <div class="field c6">
             <label>Nome do Contratante (se ainda não cadastrado)</label>
-            <input class="in" id="ev-nome-cli" placeholder="Ex.: Rotary Clube" value="${rotaryCli ? '' : 'Rotary Clube'}">
+            <input class="in" id="ev-nome-cli" placeholder="Razão social ou nome do contratante">
           </div>
           <div class="field c6">
             <label>Nome do Evento / Pacote Fechado</label>
-            <input class="in" id="ev-nome" value="Festa Queijos e Vinhos — Rotary Clube">
+            <input class="in" id="ev-nome" placeholder="Ex.: Inauguração da loja, festa anual, lançamento">
           </div>
           <div class="field c3">
             <label>Data do Evento / Entrega</label>
-            <input class="in" type="date" id="ev-data" value="${addDays(today(), 45)}">
+            <input class="in" type="date" id="ev-data">
           </div>
           <div class="field c3">
             <label>Valor do Pacote Fechado</label>
-            <div class="money"><input class="in" type="number" step="0.01" id="ev-valor" value="2500"></div>
+            <div class="money"><input class="in" type="number" step="0.01" id="ev-valor" placeholder="0,00"></div>
           </div>
           <div class="field c4">
             <label>Tipo de Taxa de Rompimento</label>
@@ -909,36 +905,42 @@ export function abrirModalSubirQualquerContrato(onDone, modoInicial = 'evento') 
           </div>
           <div class="field c4">
             <label>Valor / % da Taxa de Rompimento</label>
-            <input class="in" type="number" step="0.01" id="ev-tr-val" value="50">
+            <input class="in" type="number" step="0.01" id="ev-tr-val" value="${PADRAO_EVENTO.taxaRompimentoPct}">
           </div>
           <div class="field c4">
             <label>Dividir Valor Fechado em Quantos Meses?</label>
-            <input class="in" type="number" step="1" min="1" max="36" id="ev-parcelas" value="3" title="Ex.: 3 para dividir o pacote fechado em 3 parcelas mensais">
+            <input class="in" type="number" step="1" min="1" max="36" id="ev-parcelas" value="${PADRAO_EVENTO.parcelas}" title="Ex.: 3 para dividir o pacote fechado em 3 parcelas mensais">
           </div>
           <div class="field c4">
-            <label>📈 % sobre Ganhos / Arrecadação (Opcional)</label>
-            <div class="in-group"><input class="in" type="number" step="0.1" min="0" max="100" id="ev-com-pct" value="10" placeholder="Ex.: 10"><span>%</span></div>
+            <label>📈 % sobre ganhos (opcional, só deste contrato)</label>
+            <div class="in-group"><input class="in" type="number" step="0.1" min="0" max="100" id="ev-com-pct" placeholder="0"><span>%</span></div>
           </div>
           <div class="field c4">
-            <label>A partir de qual valor / meta (R$)?</label>
-            <div class="money"><input class="in" type="number" step="100" id="ev-com-gatilho" value="200000" placeholder="Ex.: 200000"></div>
+            <label>A partir de qual valor / meta (R$)? (0 = desde o primeiro real)</label>
+            <div class="money"><input class="in" type="number" step="100" id="ev-com-gatilho" placeholder="0,00"></div>
           </div>
           <div class="field c4">
             <label>Como calcula a %?</label>
             <select class="in" id="ev-com-inc">
-              <option value="excedente">Sobre o que passar de R$ 200.000,00</option>
+              <option value="excedente">Sobre o que passar da meta</option>
               <option value="total_atingido">Sobre o total ao atingir a meta</option>
             </select>
           </div>
+          <div class="field c6">
+            <label>Sobre quais ganhos incide a %?</label>
+            <input class="in" id="ev-com-base" value="${esc(PADRAO_EVENTO.comissaoBase)}">
+          </div>
+          <div class="field c6">
+            <label>Prazo de apuração e pagamento da %</label>
+            <input class="in" id="ev-com-prazo" value="${esc(PADRAO_EVENTO.comissaoPrazo)}">
+          </div>
           <div class="field c12">
-            <label>Condição de Pagamento / Observações Extras (em branco = gera automático parcelas + % sobre ganhos)</label>
-            <input class="in" id="ev-cond-pgto" value="" placeholder="Deixe em branco para gerar automático: Valor fechado dividido em N parcelas mensais + % sobre ganhos a partir de R$ 200.000,00...">
+            <label>Condição de Pagamento / Observações Extras (em branco = gera automático)</label>
+            <input class="in" id="ev-cond-pgto" value="" placeholder="Deixe em branco para gerar automático a partir do valor, das parcelas e da % sobre ganhos">
           </div>
           <div class="field c12">
             <label>Entregáveis do Pacote Fechado (1 item por linha)</label>
-            <textarea class="in" rows="3" id="ev-entregas">Identidade Visual da Campanha & Criativos de Divulgação (Festa Queijos e Vinhos - Rotary Clube)
-Produção de Vídeos / Reels Promocionais & Gestão de Tráfego Pago até a Data do Evento
-Planejamento estratégico de divulgação e acompanhamento com a comissão organizadora</textarea>
+            <textarea class="in" rows="3" id="ev-entregas" placeholder="Ex.: Criativos de divulgação do evento&#10;Vídeos promocionais e gestão de tráfego até a data do evento&#10;Cobertura em foto e vídeo no dia"></textarea>
           </div>
         </div>
       `;
@@ -967,7 +969,7 @@ Planejamento estratégico de divulgação e acompanhamento com a comissão organ
           </div>
           <div class="field c6">
             <label>Ou Nome do Contratante / Parte</label>
-            <input class="in" id="up-nome-cli" placeholder="Ex.: Rotary Clube / Empresa X">
+            <input class="in" id="up-nome-cli" placeholder="Razão social ou nome da outra parte">
           </div>
           <div class="field c6">
             <label>Título do Contrato</label>
@@ -982,11 +984,11 @@ Planejamento estratégico de divulgação e acompanhamento com a comissão organ
           </div>
           <div class="field c3">
             <label>Valor (R$)</label>
-            <div class="money"><input class="in" type="number" step="0.01" id="up-valor" value="2500"></div>
+            <div class="money"><input class="in" type="number" step="0.01" id="up-valor" placeholder="0,00"></div>
           </div>
           <div class="field c4">
             <label>Nome do Evento / Projeto (opcional)</label>
-            <input class="in" id="up-evento" placeholder="Ex.: Festa Queijos e Vinhos">
+            <input class="in" id="up-evento" placeholder="Ex.: Inauguração, festa anual, lançamento">
           </div>
           <div class="field c4">
             <label>Data do Evento / Prazo Final</label>
@@ -1029,12 +1031,12 @@ Planejamento estratégico de divulgação e acompanhamento com a comissão organ
             <label>Cliente Contratante</label>
             <select class="in" id="tx-cli">
               <option value="">-- Ou digite o nome ao lado --</option>
-              ${st.clientes.map((c) => `<option value="${c.id}" ${rotaryCli?.id === c.id ? 'selected' : ''}>${esc(c.nomeFantasia || c.nome)}</option>`).join('')}
+              ${st.clientes.map((c) => `<option value="${c.id}">${esc(c.nomeFantasia || c.nome)}</option>`).join('')}
             </select>
           </div>
           <div class="field c6">
             <label>Ou Nome do Contratante (se novo)</label>
-            <input class="in" id="tx-nome-cli" placeholder="Ex.: Rotary Clube">
+            <input class="in" id="tx-nome-cli" placeholder="Razão social ou nome do contratante">
           </div>
           <div class="field c6">
             <label>Título do Contrato</label>
@@ -1049,7 +1051,7 @@ Planejamento estratégico de divulgação e acompanhamento com a comissão organ
           </div>
           <div class="field c3">
             <label>Valor (R$)</label>
-            <div class="money"><input class="in" type="number" step="0.01" id="tx-valor" value="2500"></div>
+            <div class="money"><input class="in" type="number" step="0.01" id="tx-valor" placeholder="0,00"></div>
           </div>
           <div class="field c12">
             <label>Cole aqui o texto das cláusulas do seu contrato</label>
@@ -1074,13 +1076,17 @@ Planejamento estratégico de divulgação e acompanhamento com a comissão organ
     let ct = null;
     if (modo === 'evento') {
       const clienteId = bodyArea.querySelector('#ev-cli')?.value || '';
-      const nomeContratante = bodyArea.querySelector('#ev-nome-cli')?.value.trim() || 'Rotary Clube';
-      const nomeEvento = bodyArea.querySelector('#ev-nome')?.value.trim() || 'Festa Queijos e Vinhos';
-      const dataEvento = bodyArea.querySelector('#ev-data')?.value || addDays(today(), 45);
-      const valorPacote = num(bodyArea.querySelector('#ev-valor')?.value || 2500);
+      const nomeContratante = bodyArea.querySelector('#ev-nome-cli')?.value.trim() || '';
+      const nomeEvento = bodyArea.querySelector('#ev-nome')?.value.trim() || '';
+      const dataEvento = bodyArea.querySelector('#ev-data')?.value || '';
+      const valorPacote = num(bodyArea.querySelector('#ev-valor')?.value || 0);
+      if (!clienteId && !nomeContratante) return toast('Escolha o cliente ou informe o nome do contratante.', 'warn');
+      if (!nomeEvento) return toast('Informe o nome do evento ou do pacote.', 'warn');
+      if (!dataEvento) return toast('Informe a data do evento ou da entrega final.', 'warn');
+      if (!(valorPacote > 0)) return toast('Informe o valor do pacote fechado.', 'warn');
       const taxaRompimentoTipo = bodyArea.querySelector('#ev-tr-tipo')?.value || 'pct';
-      const taxaRompimentoValor = num(bodyArea.querySelector('#ev-tr-val')?.value || 50);
-      const parcelasEvento = Math.max(1, Math.round(num(bodyArea.querySelector('#ev-parcelas')?.value || 3)));
+      const taxaRompimentoValor = num(bodyArea.querySelector('#ev-tr-val')?.value || PADRAO_EVENTO.taxaRompimentoPct);
+      const parcelasEvento = Math.max(1, Math.round(num(bodyArea.querySelector('#ev-parcelas')?.value || PADRAO_EVENTO.parcelas)));
       const comissaoPct = num(bodyArea.querySelector('#ev-com-pct')?.value || 0);
       const comissaoGatilho = num(bodyArea.querySelector('#ev-com-gatilho')?.value || 0);
       const comissaoIncidencia = bodyArea.querySelector('#ev-com-inc')?.value || 'excedente';
@@ -1102,8 +1108,8 @@ Planejamento estratégico de divulgação e acompanhamento com a comissão organ
         ct.params.formaPagamentoEvento = parcelasEvento > 1 ? 'parcelado_mensal' : 'avista';
         ct.params.parcelasEvento = parcelasEvento;
         if (comissaoPct > 0) {
-          const basePadrao = 'os ganhos / arrecadação bruta do evento (venda de convites, mesas e cotas de patrocínio)';
-          const prazoPadrao = 'em até 05 (cinco) dias úteis após a realização do evento, mediante apuração do borderô oficial';
+          const basePadrao = bodyArea.querySelector('#ev-com-base')?.value.trim() || PADRAO_EVENTO.comissaoBase;
+          const prazoPadrao = bodyArea.querySelector('#ev-com-prazo')?.value.trim() || PADRAO_EVENTO.comissaoPrazo;
           ct.opcao.comissao = {
             ativo: true,
             percentual: comissaoPct,

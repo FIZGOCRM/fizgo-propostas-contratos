@@ -1,10 +1,12 @@
 import { inheritWorkshopContext } from './onboarding-deck.js';
+import { PADRAO_EVENTO, isContratoEquipe } from './contract-defaults.js';
 import { ensureOperations, ensureOperationsSlides, inheritOperations } from './onboarding-operations.js';
 // Regras de negócio do fluxo: criar proposta, aplicar planos, aprovar → gerar contrato, avisos.
 import { selectContractModel } from './contract-selection.js';
 import { preferredModel, applyLegalReview } from './contract-review.js';
 import { contractIsLocked } from './contract-clauses.js';
 import { MODELOS_PROPOSTA } from './modelos-proposta.js';
+import { escopoCombinadoPJ, PJ_FUNCOES } from './pj-funcoes.js';
 import { store } from './store.js';
 import { uid, clone, today, addDays, addMonths, diffDays, fmtDate, brlShort, num, preencher, pct, inteiroExtenso, valorTxt } from './util.js';
 import { calcOpcao } from './calc.js';
@@ -647,6 +649,70 @@ export function revisarContratoRascunho(ct) {
   return ct;
 }
 
+// Qualificação do prestador no contrato, a partir do cadastro do colaborador.
+export function parteDoColaborador(colab) {
+  const e = store.state.settings.empresa;
+  const regime = colab.tipo === 'CLT' ? 'CLT' : colab.tipo === 'PF' ? 'PF' : 'PJ';
+  return {
+    tipo: regime === 'PJ' ? 'PJ' : 'PF',
+    nome: colab.razaoSocial || colab.nome,
+    nomeFantasia: colab.nome,
+    documento: colab.cpfCnpj || '',
+    logradouro: colab.logradouro || '',
+    numero: colab.numero || '',
+    complemento: colab.complemento || '',
+    bairro: colab.bairro || '',
+    cidade: colab.cidade || e.cidade,
+    uf: colab.uf || e.uf,
+    cep: colab.cep || '',
+    email: colab.email || '',
+    whatsapp: colab.telefone || '',
+    representante: {
+      nome: colab.nome,
+      cpf: colab.cpfResponsavel || (colab.tipo === 'PF' ? colab.cpfCnpj : ''),
+    },
+  };
+}
+
+// Leva para o cadastro do colaborador o que foi corrigido na qualificação do contrato.
+export function salvarParteNoColaborador(ct) {
+  const colab = store.find('colaboradores', ct.colaboradorId);
+  if (!colab) return null;
+  const k = ct.contratante || {};
+  Object.assign(colab, {
+    razaoSocial: k.nome || colab.razaoSocial, cpfCnpj: k.documento || colab.cpfCnpj,
+    logradouro: k.logradouro || '', numero: k.numero || '', complemento: k.complemento || '', bairro: k.bairro || '',
+    cidade: k.cidade || '', uf: k.uf || '', cep: k.cep || '', email: k.email || '', telefone: k.whatsapp || '',
+    nome: k.representante?.nome || colab.nome, cpfResponsavel: k.representante?.cpf || colab.cpfResponsavel,
+  });
+  store.upsert('colaboradores', colab);
+  return colab;
+}
+
+// Refaz o rascunho do contrato da equipe com os valores atuais do cadastro (forma de pagamento, valor,
+// comissão, início e função). As cláusulas voltam ao modelo: ajustes manuais nelas precisam ser refeitos.
+export function atualizarContratoEquipe(ct) {
+  const colab = store.find('colaboradores', ct.colaboradorId);
+  if (!colab) throw Error('Localize o cadastro do colaborador deste contrato.');
+  if (contractIsLocked(ct)) throw Error('Contrato enviado ou assinado: crie uma nova minuta para alterar.');
+  const porProjeto = colab.tipo !== 'CLT' && colab.periodicidade === 'Por Projeto';
+  const rem = num(colab.remuneracao);
+  const it = ct.opcao.itens?.[0];
+  if (it) Object.assign(it, { preco: rem, cobranca: porProjeto ? 'unico' : 'mensal' });
+  Object.assign(ct.opcao, {
+    valorTabela: rem, mensalAtivo: !porProjeto, unicoAtivo: porProjeto, valorUnicoManual: porProjeto ? rem : 0,
+    nome: funcaoDoColaborador(colab)?.nome || colab.cargo || ct.opcao.nome,
+  });
+  ct.params.periodicidadePrestador = colab.tipo === 'CLT' ? 'Mensal' : colab.periodicidade || 'Mensal';
+  ct.params.cargoCLT = colab.cargo || ''; ct.params.salarioCLT = rem;
+  ct.dataInicio = colab.dataInicio || ct.dataInicio;
+  ct.contratante = parteDoColaborador(colab);
+  revisarContratoRascunho(ct);
+  ct.atualizadoEm = new Date().toISOString();
+  store.upsert('contratos', ct);
+  return ct;
+}
+
 export function gerarContratoColaborador(colaboradorId, modeloId = '') {
   const st = store.state;
   const colab = store.find('colaboradores', colaboradorId);
@@ -659,7 +725,7 @@ export function gerarContratoColaborador(colaboradorId, modeloId = '') {
   const isSublocacao = selectedId === 'sublocacao_ia' || modelo.revisaoJuridica?.baseId === 'sublocacao_ia';
   if ((modelo.regime === 'CLT') !== (regime === 'CLT') && !isSublocacao) throw Error('O regime do colaborador não corresponde ao modelo de contrato.');
   if (modelo.regime && modelo.regime !== regime && !isSublocacao) throw Error('O regime do colaborador não corresponde ao modelo de contrato.');
-  if (!isSublocacao && !(num(colab.remuneracao) > 0)) throw Error('Informe a remuneração acordada no cadastro do colaborador.');
+  if (!isSublocacao && !(num(colab.remuneracao) > 0) && !(num(colab.comissaoPct) > 0)) throw Error('Informe o valor ou a comissão acordada no cadastro do colaborador.');
   if (regime === 'CLT' && !isSublocacao && (!colab.cargo || !colab.dataInicio || !colab.jornada || !colab.localTrabalho || !colab.normaColetiva)) {
     throw Error('Complete cargo, admissão, jornada, local de trabalho e enquadramento coletivo no cadastro CLT.');
   }
@@ -715,25 +781,7 @@ export function gerarContratoColaborador(colaboradorId, modeloId = '') {
     dataInicio,
     dataAssinatura: today(),
     cidadeAssinatura: `${e.cidade}, Estado de ${e.estadoExtenso}`,
-    contratante: {
-      tipo: regime === 'PJ' ? 'PJ' : 'PF',
-      nome: colab.razaoSocial || colab.nome,
-      nomeFantasia: colab.nome,
-      documento: colab.cpfCnpj || '',
-      logradouro: colab.logradouro || '',
-      numero: colab.numero || '',
-      complemento: colab.complemento || '',
-      bairro: colab.bairro || '',
-      cidade: colab.cidade || e.cidade,
-      uf: colab.uf || e.uf,
-      cep: colab.cep || '',
-      email: colab.email || '',
-      whatsapp: colab.telefone || '',
-      representante: {
-        nome: colab.nome,
-        cpf: colab.cpfResponsavel || (colab.tipo === 'PF' ? colab.cpfCnpj : ''),
-      },
-    },
+    contratante: parteDoColaborador(colab),
     opcao: op,
     params: {
       ...regras,
@@ -846,16 +894,16 @@ export function criarContratoDireto({ clienteId = '', colaboradorId = '', modelo
   return ct;
 }
 
-// Emissão dedicada de Contrato de Prestação Única / Pacote Fechado por Evento (ex.: Festa Queijos e Vinhos - Rotary Clube)
+// Emissão dedicada de Contrato de Prestação Única / Pacote Fechado por Evento. Os dados do evento vêm do formulário: nada aqui é de um cliente específico.
 export function criarContratoPacoteEvento({
   clienteId = '',
   nomeContratante = '',
-  nomeEvento = 'Festa Queijos e Vinhos',
+  nomeEvento = '',
   dataEvento = '',
-  valorPacote = 2500,
-  entradaPct = 50,
+  valorPacote = 0,
+  entradaPct = PADRAO_EVENTO.entradaPct,
   taxaRompimentoTipo = 'pct',
-  taxaRompimentoValor = 50,
+  taxaRompimentoValor = PADRAO_EVENTO.taxaRompimentoPct,
   condicaoPagamentoEvento = '',
   entregaveisTexto = '',
 } = {}) {
@@ -884,12 +932,10 @@ export function criarContratoPacoteEvento({
   const dEv = dataEvento || addDays(today(), 45);
   const linhasEntregas = String(entregaveisTexto || '').split('\n').map((l) => l.trim()).filter(Boolean);
 
+  if (!nomeEvento || !dataEvento || !(num(valorPacote) > 0)) throw Error('Informe o nome do evento, a data e o valor do pacote.');
   const op = novaOpcao(`Pacote Fechado — ${nomeEvento}`);
   op.descricao = `Pacote fechado até a data do evento (${fmtDate(dEv)})`;
-  op.itens = (linhasEntregas.length ? linhasEntregas : [
-    `Planejamento estratégico, identidade de campanha e criativos de divulgação (${nomeEvento})`,
-    'Produção audiovisual (Reels / vídeos promocionais) e gestão de tráfego pago até a data do evento',
-  ]).map((linha, idx) => ({
+  op.itens = (linhasEntregas.length ? linhasEntregas : PADRAO_EVENTO.entregaveis(nomeEvento)).map((linha, idx) => ({
     id: uid('it'),
     ref: 'custom',
     nome: linha,
@@ -907,8 +953,8 @@ export function criarContratoPacoteEvento({
   op.pontualidade = false;
   op.kickoff = false;
   op.parcelamento = {
-    modo: 'parcelado_mensal',
-    parcelas: 3,
+    modo: PADRAO_EVENTO.parcelas > 1 ? 'parcelado_mensal' : 'avista',
+    parcelas: PADRAO_EVENTO.parcelas,
     entradaValor: 0,
     valorParcela: 0,
     diaVencimento: num(regras.diaVencimento) || 10,
@@ -948,13 +994,13 @@ export function criarContratoPacoteEvento({
       ...regras,
       nomeEvento,
       dataEvento: dEv,
-      formaPagamentoEvento: 'parcelado_mensal',
-      parcelasEvento: 3,
+      formaPagamentoEvento: PADRAO_EVENTO.parcelas > 1 ? 'parcelado_mensal' : 'avista',
+      parcelasEvento: PADRAO_EVENTO.parcelas,
       entradaEventoValor: 0,
       valorParcelaEvento: 0,
-      entradaMaterialPct: num(entradaPct ?? 50),
+      entradaMaterialPct: num(entradaPct ?? PADRAO_EVENTO.entradaPct),
       taxaRompimentoTipo: taxaRompimentoTipo || 'pct',
-      taxaRompimentoValor: num(taxaRompimentoValor ?? 50),
+      taxaRompimentoValor: num(taxaRompimentoValor ?? PADRAO_EVENTO.taxaRompimentoPct),
       condicaoPagamentoEvento: condicaoPagamentoEvento || '',
       prazoEntrega: `até a data do evento (${fmtDate(dEv)})`,
       foroCidade: e.cidade,
@@ -1096,7 +1142,7 @@ export function criarContratoUploadOuLivre({
       nomeEvento: nomeEvento || '',
       dataEvento: dataEvento || '',
       taxaRompimentoTipo: taxaRompimentoTipo || 'pct',
-      taxaRompimentoValor: num(taxaRompimentoValor ?? 50),
+      taxaRompimentoValor: num(taxaRompimentoValor ?? PADRAO_EVENTO.taxaRompimentoPct),
       prazoEntrega: dataEvento ? `até ${fmtDate(dataEvento)}` : 'Conforme cronograma acordado',
       foroCidade: e.cidade,
       foroEstado: e.estadoExtenso,
@@ -1355,22 +1401,31 @@ export function funcaoDoColaborador(colab) {
 function prepararContratoPJ(ct, colab) {
   const R = store.state.settings.regrasPJ;
   const f = funcaoDoColaborador(colab);
+  const extras = (colab.funcoesAdicionais || []).map((id) => (store.state.catalogo.funcoes || []).find((x) => x.id === id) || (PJ_FUNCOES[id] && { id, nome: PJ_FUNCOES[id].nome || id })).filter(Boolean);
+  const esc = escopoCombinadoPJ([f, ...extras], colab);
+  const comissao = num(colab.comissaoPct);
   const rem = num(colab.remuneracao);
   const mensal = (colab.periodicidade || 'Mensal') === 'Mensal';
   const pc = (x) => `${pct(x)} (${inteiroExtenso(num(x))} por cento)`;
   const n = (x) => `${num(x)} (${inteiroExtenso(num(x))})`;
-  const meses = (m) => `${valorTxt(rem * num(m))}, equivalente a ${n(m)} ${mensal ? 'remunerações mensais' : 'vezes o valor de referência'}`;
+  const porCliente = colab.periodicidade === 'Por Cliente';
+  const meses = (m) => porCliente
+    ? `valor equivalente a ${n(m)} vezes a média mensal paga à **CONTRATADA** nos 6 (seis) meses anteriores ao fato, ou desde o início do contrato, se menor, e nunca inferior a ${valorTxt(rem * num(m))}`
+    : `${valorTxt(rem * num(m))}, equivalente a ${n(m)} ${mensal ? 'vezes o valor mensal dos serviços' : 'vezes o valor de referência'}`;
+  // "Valor dos serviços", nunca "salário" ou "remuneração fixa": o preço paga o escopo, não o tempo.
   const remTxt = {
-    Mensal: `a remuneração mensal fixa de ${valorTxt(rem)}, que remunera integralmente o pacote de entregas do mês`,
+    Mensal: `o valor mensal de ${valorTxt(rem)} pelo pacote de serviços descrito no escopo, independentemente do tempo que a **CONTRATADA** dedicar à sua execução`,
     'Por Projeto': `o valor de ${valorTxt(rem)} por projeto entregue e aprovado`,
+    'Por Cliente': `o valor de ${valorTxt(rem)} por mês para cada cliente cuja produção esteja a cargo da **CONTRATADA** naquele mês`,
     'Por Hora': `o valor de ${valorTxt(rem)} por hora técnica efetivamente prestada, conforme relatório aprovado pela **CONTRATANTE**`,
-  }[colab.periodicidade || 'Mensal'] || `a remuneração de ${valorTxt(rem)}`;
+  }[colab.periodicidade || 'Mensal'] || `o valor de ${valorTxt(rem)}`;
   const lista = (arr) => (arr || []).map((x) => `- ${x}`).join('\n');
   const vars = {
-    funcao: f?.nome || colab.cargo || 'serviços especializados de marketing',
-    atribuicoes: lista(f?.atribuicoes?.length ? f.atribuicoes : [colab.especialidade || 'Executar as demandas da sua especialidade registradas na ferramenta de gestão de tarefas.']),
-    entregas: lista((f?.entregas || []).map(([e, p]) => `**${e}:** ${p}.`)) || '- Cada demanda: no prazo registrado na ferramenta de gestão de tarefas.',
-    base: mensal ? 'da remuneração mensal' : 'do valor faturado no mês',
+    funcao: esc.objeto,
+    atribuicoes: lista(esc.escopo),
+    entregas: lista(esc.entregaveis.map(([e, p]) => `**${e}:** ${p}.`)) || '- Cada demanda: no prazo de conclusão acordado por escrito no pedido.',
+    erros: esc.erros,
+    base: mensal && rem > 0 ? 'do valor mensal dos serviços' : 'do valor faturado pela **CONTRATADA**',
     remuneracao: remTxt,
     documentoFiscal: colab.tipo === 'PF' ? 'O pagamento será documentado por recibo ou RPA, com retenções e recolhimentos legalmente exigidos, discriminados pela CONTRATANTE.' : 'A prestadora emitirá nota fiscal idônea referente aos serviços, com as retenções legalmente exigidas.',
     pix: colab.chavePix ? ` (chave Pix ${colab.chavePix})` : '',
@@ -1383,8 +1438,34 @@ function prepararContratoPJ(ct, colab) {
   ct.partes = 'prestador';
   ct.funcaoId = f?.id || '';
   ct.tipoServico = vars.funcao;
+  ct.riscoPJ = esc.risco;
+  ct.alertaPJ = esc.alerta || '';
+  // Funções que não produzem obra criativa (TI, financeiro, atendimento) não precisam de cessão de direitos autorais.
+  const prop = ct.clausulas.find((c) => c.id === 'propriedadePJ');
+  if (prop && !esc.cessaoDireitos) Object.assign(prop, { titulo: 'DOCUMENTAÇÃO E CONFIGURAÇÕES', texto: PROPRIEDADE_SEM_OBRA });
+  // Parte variável: base definida e demonstrada, para não parecer participação nos lucros de empregado.
+  const rp = ct.clausulas.find((c) => c.id === 'remuneracaoPJ');
+  if (rp && comissao > 0) {
+    const base = colab.comissaoBase || 'o faturamento mensal de serviços efetivamente recebido pela **CONTRATANTE**, excluídos verbas de mídia, repasses a terceiros e tributos sobre a nota';
+    const regra = `O valor variável será apurado mensalmente, pago no mês seguinte e acompanhado de demonstrativo da base de cálculo, que a **CONTRATADA** poderá conferir. Ele integra o preço dos serviços e não constitui participação nos lucros, nos resultados ou no capital da **CONTRATANTE**.`;
+    const [primeiro, ...resto] = rp.texto.split('\n\n');
+    if (rem > 0) {
+      const variavel = `{{n}}.2. Além do valor fixo, a **CONTRATANTE** pagará à **CONTRATADA** um valor variável de ${pc(comissao)} sobre ${base}. ${regra}`;
+      const renumerado = resto.map((t) => t.replace(/^\{\{n\}\}\.(\d+)\./, (m, d) => `{{n}}.${Number(d) + 1}.`));
+      rp.texto = [primeiro, variavel, ...renumerado].join('\n\n');
+    } else {
+      // Só comissão: não há valor fixo mensal.
+      const fiscal = primeiro.includes('nota fiscal') || primeiro.includes('recibo') ? ` ${vars.documentoFiscal}` : ' [[documentoFiscal]]';
+      rp.texto = [`{{n}}.1. Pelos serviços do escopo, a **CONTRATANTE** pagará à **CONTRATADA** exclusivamente um valor variável de ${pc(comissao)} sobre ${base}. Não há valor fixo mensal. ${regra}${fiscal}`, ...resto].join('\n\n');
+    }
+  }
+  ct.comissaoPct = comissao;
   ct.clausulas.forEach((c) => { c.texto = fill(c.texto); });
 }
+
+const PROPRIEDADE_SEM_OBRA = `{{n}}.1. As configurações, os cadastros, os documentos e os registros produzidos para a execução dos serviços nos sistemas da **CONTRATANTE** e de seus clientes pertencem a eles e permanecerão nesses sistemas, inclusive após o encerramento deste contrato.
+
+{{n}}.2. Métodos, conhecimentos e ferramentas próprias da **CONTRATADA**, anteriores ou independentes deste contrato, continuam sendo dela.`;
 
 // ---------- Avisos do sistema ----------
 export function alertas() {
@@ -1406,13 +1487,15 @@ export function alertas() {
     if (p.status === 'Rascunho' && diffDays(p.data, hoje) >= 3) out.push({ tipo: 'blue', ico: 'send', titulo: `Rascunho parado: ${nome}`, texto: `Criado em ${fmtDate(p.data)} e ainda não enviado.`, href: `#/proposta/${p.id}`, ordem: 4 });
   });
   st.contratos.forEach((ct) => {
-    const nome = ct.contratante.nomeFantasia || ct.contratante.nome || ct.numero;
+    const equipe = isContratoEquipe(ct);
+    const nome = equipe ? (store.find('colaboradores', ct.colaboradorId)?.nome || ct.contratante.nome || ct.numero) : (ct.contratante.nomeFantasia || ct.contratante.nome || ct.numero);
     const c = calcOpcao(ct.opcao, ct.params);
     if (ct.autentique?.recusado && ct.status !== 'Assinado') out.push({ tipo: 'red', ico: 'x', titulo: `${nome} recusou a assinatura`, texto: 'Veja o motivo no contrato e reenvie após ajustar.', href: `#/contrato/${ct.id}`, ordem: 0 });
     else if (ct.status === 'Enviado' && ct.autentique?.assinaturas?.some((s) => s.assinou) && faltaFizgo(ct)) out.push({ tipo: 'green', ico: 'sign', titulo: `${nome} assinou — falta a sua assinatura`, texto: `${ct.numero} · assine pelo e-mail do Autentique para concluir.`, href: `#/contrato/${ct.id}`, ordem: 0 });
     else if (['Rascunho', 'Enviado'].includes(ct.status) && diffDays(ct.criadoEm.slice(0, 10), hoje) >= 3) out.push({ tipo: 'amber', ico: 'sign', titulo: `Contrato de ${nome} sem assinatura`, texto: `${ct.numero} · gerado há ${diffDays(ct.criadoEm.slice(0, 10), hoje)} dias.`, href: `#/contrato/${ct.id}`, wa: ct.autentique?.linkCliente ? { tipo: 'contrato', id: ct.id, msg: 'assinatura' } : undefined, ordem: 2 });
     if (ct.autentique?.sandbox && ct.status === 'Enviado') out.push({ tipo: 'amber', ico: 'alert', titulo: `${ct.numero} foi enviado em modo teste`, texto: 'Assinatura de teste não tem validade jurídica. Desligue o modo teste em Configurações e reenvie.', href: `#/contrato/${ct.id}`, ordem: 1 });
-    if (ct.status !== 'Assinado') return;
+    // Kickoff, fidelidade, renovação e reajuste são regras de cliente; a equipe segue o próprio contrato.
+    if (ct.status !== 'Assinado' || equipe) return;
     if (c.kickoff && !ct.kickoffPago) out.push({ tipo: 'red', ico: 'wallet', titulo: `Kickoff pendente: ${nome}`, texto: `${brlShort(c.kickoff)} a receber via Pix.`, href: `#/contrato/${ct.id}`, wa: { tipo: 'contrato', id: ct.id, msg: 'kickoff' }, ordem: 1 });
     if (!c.temMensal) return;
     const fimFid = addMonths(ct.dataInicio, ct.params.mesesSemFidelidade);

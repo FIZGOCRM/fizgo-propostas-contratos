@@ -86,7 +86,7 @@ function colaboradorForm() {
       <label>Remuneração acordada</label>
       <div class="money"><input class="in" type="number" step="0.01" min="0" data-bind="remuneracao" placeholder="0.00"></div>
     </div>
-    ${field('Periodicidade', `<select class="in" data-bind="periodicidade"><option value="Mensal">Mensal (Honorários Recorrentes)</option><option value="Por Projeto">Por Projeto (Demanda Pontual)</option><option value="Por Hora">Por Hora Técnica</option></select>`, 'c4')}
+    ${field('Periodicidade', `<select class="in" data-bind="periodicidade"><option value="Mensal">Mensal (Honorários Recorrentes)</option><option value="Por Projeto">Por Projeto (Demanda Pontual)</option><option value="Por Hora">Por Hora Técnica</option><option value="Por Cliente">Por Cliente Atendido (mensal, variável)</option></select>`, 'c4')}
     <div class="clt-only c12 fgrid">
       ${field('Data de admissão', inp('dataInicio', 'type="date"'), 'c4')}
       ${field('Jornada e intervalos', inp('jornada', 'placeholder="Dias, horários, intervalo e carga semanal"'), 'c8')}
@@ -901,7 +901,7 @@ export function render(main) {
             <span class="chip s-rascunho" style="font-weight:700">${esc(c.tipo)}</span>
           </td>
           <td class="r mono">
-            ${c.remuneracao ? `${brlShort(c.remuneracao)}<span class="small muted">/${c.periodicidade === 'Mensal' ? 'mês' : 'demanda'}</span>` : '—'}
+            ${c.remuneracao ? `${brlShort(c.remuneracao)}<span class="small muted">/${c.periodicidade === 'Mensal' ? 'mês' : c.periodicidade === 'Por Cliente' ? 'cliente/mês' : 'demanda'}</span>` : '—'}
             <div class="cell-sub">${c.chavePix ? `PIX: ${esc(c.chavePix)}` : ''}</div>
           </td>
           <td>

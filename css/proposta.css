@@ -223,6 +223,7 @@
 .fz-doc .pp .plan.rec .plan-price .col-t, .fz-doc .pp .plan.rec .price-note, .fz-doc .pp .plan.rec .price-new span, .fz-doc .pp .plan.rec .price-extra span, .fz-doc .pp .plan.rec .price-extra small, .fz-doc .pp .plan.rec .price-old { color: var(--acc-ink); opacity: .8; }
 .fz-doc .pp .price-old { font-size: 14px; font-weight: 700; color: var(--red); text-decoration: line-through; margin-top: 16px; }
 .fz-doc .pp .price-new { font-size: 40px; line-height: 1.02; font-weight: 800; letter-spacing: -.045em; margin: 2px 0 8px; white-space: nowrap; }
+.fz-doc .pp .price-new .price-x { display: block; font-size: 15px; font-weight: 700; letter-spacing: 0; margin-bottom: 2px; }
 .fz-doc .pp .price-new span { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0; color: var(--mut); margin-top: 4px; }
 .fz-doc .pp .price-note { font-size: 10px; color: var(--mut); line-height: 1.45; }
 .fz-doc .pp .price-tag { display: inline-block; align-self: flex-start; margin-top: 14px; padding: 4px 10px; border-radius: 99px; background: var(--acc); color: var(--acc-ink); font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }

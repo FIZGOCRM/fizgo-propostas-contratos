@@ -46,22 +46,49 @@ const client = {
 };
 
 const provider = {
+  objetoPJ: clause('objetoPJ', 'OBJETO', `{{n}}.1. O presente contrato tem por objeto a prestação, pela CONTRATADA, de serviços de [[funcao]], com autonomia técnica e organizacional, conforme o escopo e os entregáveis da Cláusula {{ref:atribuicoesPJ}}.
+
+{{n}}.2. A CONTRATADA declara exercer atividade profissional própria, compatível com o objeto deste contrato, e dispor dos meios necessários para executá-lo.`),
+  atribuicoesPJ: clause('atribuicoesPJ', 'ESCOPO, ENTREGÁVEIS E PRAZOS', `{{n}}.1. O escopo dos serviços compreende:
+[[atribuicoes]]
+
+{{n}}.2. Os entregáveis e os prazos de conclusão de cada um são os seguintes:
+[[entregas]]
+
+{{n}}.3. Os prazos se referem à conclusão de cada entrega e contam a partir do pedido por escrito, com as informações, os materiais e os acessos necessários, registrado na ferramenta de gestão de tarefas indicada pela CONTRATANTE. Pedidos não registrados não geram obrigação de entrega nem penalidade. Os prazos não representam obrigação de disponibilidade, de tempo de resposta ou de horário de trabalho.
+
+{{n}}.4. A CONTRATADA define o método, a ordem, o local e o horário de execução. As especificações técnicas disponibilizadas pela CONTRATANTE (Manual de Padrões e Processos) descrevem somente o resultado esperado de cada entrega.
+
+{{n}}.5. Considera-se concluída a entrega que atenda às especificações do pedido e aos padrões técnicos, esteja registrada como concluída na ferramenta de gestão e, quando houver arquivos, esteja disponível no repositório indicado.
+
+{{n}}.6. Pedidos fora do escopo, ou acima do volume previsto, poderão ser recusados pela CONTRATADA ou executados mediante orçamento aceito por escrito.`),
+  qualidadePJ: clause('qualidadePJ', 'QUALIDADE, AJUSTES E RETRABALHO', `{{n}}.1. A entrega que não atender às especificações do pedido ou aos padrões técnicos poderá ser devolvida pela CONTRATANTE, com a indicação objetiva dos pontos a corrigir, e será reapresentada corrigida pela CONTRATADA em até [[prazoAjuste]] horas úteis, sem custo adicional.
+
+{{n}}.2. Mudanças de pedido feitas após a aprovação não configuram retrabalho e serão tratadas como nova demanda.
+
+{{n}}.3. A CONTRATADA responde pelos erros técnicos de sua responsabilidade (como [[erros]]), devendo corrigi-los com prioridade, sem prejuízo do disposto na Cláusula {{ref:penalidadesPJ}}.`),
   penalidadesPJ: clause('penalidadesPJ', 'FALHAS, CORREÇÃO E EVENTUAIS PENALIDADES', `{{n}}.1. O atraso injustificado poderá gerar multa de [[multaAtraso]] [[base]] por dia útil, limitada, junto de outras penalidades de execução, a [[tetoMultas]] [[base]] no mês, e nunca superior ao valor da obrigação principal atingida. A base e a entrega afetada deverão ser demonstradas. Não se acumulam multas moratória e compensatória pelo mesmo fato sem distinção de seus fundamentos.
 
 {{n}}.2. Antes da cobrança, a CONTRATANTE notificará a ocorrência e permitirá correção quando possível e manifestação em pelo menos cinco dias úteis. Alteração de briefing, falta de acessos ou aprovação, falhas externas comprovadas e força maior não constituem atraso imputável ao prestador.
 
 {{n}}.3. Somente créditos líquidos, vencidos e admitidos pelas Partes ou reconhecidos por decisão competente poderão ser compensados. Valores controvertidos não serão descontados unilateralmente. São preservadas a reparação de dano comprovado, sem duplicidade, e a redução legal de penalidade excessiva.`),
-  remuneracaoPJ: clause('remuneracaoPJ', 'REMUNERAÇÃO E PAGAMENTO', `{{n}}.1. Pelas entregas acordadas, a CONTRATANTE pagará {{remuneracaoPrestador}}. Demandas adicionais dependem de orçamento aceito por escrito. [[documentoFiscal]]
+  remuneracaoPJ: clause('remuneracaoPJ', 'PREÇO E PAGAMENTO', `{{n}}.1. A CONTRATANTE pagará à CONTRATADA {{remuneracaoPrestador}}. Demandas adicionais dependem de orçamento aceito por escrito. [[documentoFiscal]]
 
-{{n}}.2. O pagamento será feito até o dia [[diaPagamento]], referente aos serviços do período anterior, por transferência para conta da prestadora[[pix]]. Se faltar documento fiscal necessário, as Partes regularizarão a emissão e registrarão a nova data, sem perda da remuneração por serviço executado. Retenções legais serão discriminadas.
+{{n}}.2. O pagamento será feito até o dia [[diaPagamento]], referente aos serviços do período anterior, por transferência para conta da prestadora[[pix]]. Se faltar documento fiscal necessário, as Partes regularizarão a emissão e registrarão a nova data, sem perda do valor do serviço executado. Retenções legais serão discriminadas.
 
 {{n}}.3. Entregas controvertidas serão identificadas e discutidas, preservando o pagamento da parte incontroversa. A revisão do preço depende de acordo escrito.`),
-  autonomiaPJ: clause('autonomiaPJ', 'REGIME CIVIL E AUTONOMIA EFETIVA', `{{n}}.1. As Partes pretendem uma prestação civil autônoma, com liberdade técnica e de organização, sem controle de jornada ou subordinação próprios do emprego. Prazos e reuniões serão acordados para as entregas. A denominação do contrato, a emissão de nota ou o CNPJ não afastam a aplicação da legislação trabalhista se a relação real preencher seus requisitos.
+  autonomiaPJ: clause('autonomiaPJ', 'AUTONOMIA DA PRESTAÇÃO', `{{n}}.1. Este contrato tem natureza civil (arts. 593 a 609 do Código Civil) e é celebrado com prestador que exerce atividade profissional própria, nos termos do art. 442-B da CLT. Para que a prestação seja de fato autônoma, as Partes se obrigam a observar, na prática, o seguinte:
+(a) não há jornada, horário, controle de ponto, escala ou plantão: a CONTRATADA organiza seu tempo e seu local de trabalho e responde apenas pelo resultado e pelos prazos de conclusão das entregas;
+(b) a CONTRATANTE comunica pedidos e especificações, mas não dirige a forma de execução, não aplica advertências ou punições disciplinares e não inclui a CONTRATADA em sua hierarquia interna;
+(c) reuniões dependem de agendamento de comum acordo e se limitam ao alinhamento das entregas;
+(d) a CONTRATADA pode executar os serviços por meio de sócios, empregados ou outros profissionais qualificados, comunicando a CONTRATANTE para fins de acesso e sigilo, e permanece responsável pelas entregas;
+(e) não há exclusividade: a CONTRATADA pode atender outros clientes, inclusive do mesmo segmento, observada a Cláusula {{ref:naoAliciamentoPJ}};
+(f) a CONTRATADA usa meios próprios e arca com os custos da sua atividade (equipamentos, internet, softwares próprios e deslocamentos), salvo despesas de clientes previamente autorizadas. Equipamentos eventualmente emprestados pela CONTRATANTE serão listados em termo de comodato, sem responsabilidade da CONTRATADA pelo desgaste normal.
 
-{{n}}.2. A prestadora poderá atender outros clientes e utilizar equipe qualificada, quando compatível com o serviço e com a proteção das informações, permanecendo responsável por suas entregas. Não há exclusividade geral.
+{{n}}.2. A Parte que entender que a prática se afastou destas condições comunicará a outra por escrito, para que a situação seja corrigida.
 
-{{n}}.3. Cada Parte cumpre suas obrigações tributárias, previdenciárias e trabalhistas; a CONTRATANTE efetuará retenções e recolhimentos que a lei lhe atribuir. Equipamentos emprestados serão identificados em termo próprio, com regras de conservação e devolução, sem presunção de responsabilidade por desgaste normal.`),
-  propriedadePJ: clause('propriedadePJ', 'DIREITOS SOBRE AS ENTREGAS', `{{n}}.1. Para cada entrega identificada no briefing e aceita, após seu pagamento, a prestadora cede à CONTRATANTE os direitos patrimoniais necessários à reprodução, publicação, distribuição, comunicação e adaptação em redes sociais, sites, anúncios e materiais institucionais, inclusive para utilização pelos clientes atendidos, no Brasil e no exterior, durante o prazo de proteção legal. O preço dessa cessão integra a remuneração da entrega. Modalidades de exploração inexistentes na data da contratação e direitos morais não são abrangidos.
+{{n}}.3. Cada Parte cumpre suas próprias obrigações tributárias e previdenciárias, e a CONTRATANTE efetuará as retenções que a lei lhe atribuir.`),
+  propriedadePJ: clause('propriedadePJ', 'DIREITOS SOBRE AS ENTREGAS', `{{n}}.1. Para cada entrega identificada no briefing e aceita, após seu pagamento, a prestadora cede à CONTRATANTE os direitos patrimoniais necessários à reprodução, publicação, distribuição, comunicação e adaptação em redes sociais, sites, anúncios e materiais institucionais, inclusive para utilização pelos clientes atendidos, no Brasil e no exterior, durante o prazo de proteção legal. O preço dessa cessão integra o valor da entrega. Modalidades de exploração inexistentes na data da contratação e direitos morais não são abrangidos.
 
 {{n}}.2. Arquivos editáveis e brutos só integram a entrega quando especificados. Ferramentas e obras preexistentes serão identificadas e seguem licença compatível com o uso contratado. Elementos de terceiros exigem licenças válidas e informação sobre limitações.
 
@@ -72,7 +99,7 @@ const provider = {
 
 {{n}}.3. Violações serão apuradas de forma documentada, com direito de manifestação e reparação proporcional de prejuízos comprovados, sem desconto unilateral de quantias controvertidas.`),
   naoAliciamentoPJ: clause('naoAliciamentoPJ', 'PROTEÇÃO DA CARTEIRA E LIBERDADE PROFISSIONAL', `Durante a vigência e por seis meses após seu término, a prestadora não utilizará informação confidencial obtida neste contrato para induzir ativamente clientes atendidos no projeto a romper seus contratos com a CONTRATANTE. Não se proíbe o exercício da profissão, publicidade geral, participação em seleção pública ou atendimento obtido sem uso de informação sigilosa e sem aliciamento. Eventual violação exige prova da conduta, do dano e de seu nexo, com direito de manifestação e observância dos limites legais.`),
-  rescisaoPJ: clause('rescisaoPJ', 'VIGÊNCIA E ENCERRAMENTO', `{{n}}.1. A prestação autônoma inicia em {{dataInicio}} e vigora por prazo indeterminado. Qualquer Parte poderá encerrar com aviso por escrito de [[avisoPrevio]] dias, observadas as normas legais aplicáveis. As entregas possíveis e a transição nesse período serão acordadas e remuneradas.
+  rescisaoPJ: clause('rescisaoPJ', 'VIGÊNCIA E ENCERRAMENTO', `{{n}}.1. A prestação autônoma inicia em {{dataInicio}} e vigora por prazo indeterminado. Qualquer Parte poderá encerrar com aviso por escrito de [[avisoPrevio]] dias, observadas as normas legais aplicáveis. As entregas possíveis e a transição nesse período serão acordadas e pagas.
 
 {{n}}.2. Descumprimento relevante deverá ser comunicado, com prazo razoável para correção quando possível. Violação grave que inviabilize a continuidade poderá justificar encerramento imediato, preservada a apuração das responsabilidades.
 

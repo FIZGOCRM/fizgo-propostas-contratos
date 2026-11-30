@@ -1,5 +1,6 @@
 // Editor de contrato: dados herdados da proposta, condições, cláusulas e assinatura.
 import { applyContractPack, contractIsLocked } from '../contract-clauses.js';
+import { PADRAO_COMISSAO_CLIENTE, isContratoEquipe } from '../contract-defaults.js';
 import { contractIssues } from '../contract-checks.js';
 import { renderAuthorizationTab } from '../contract-authorization.js';
 import { store } from '../store.js';
@@ -40,6 +41,10 @@ import {
   salvarPlanoNaTabela,
   opcaoDoPlano,
   revisarContratoRascunho,
+  atualizarContratoEquipe,
+  parteDoColaborador,
+  salvarParteNoColaborador,
+  funcaoDoColaborador,
 } from '../flow.js';
 import {
   autentiqueAtivo,
@@ -57,6 +62,13 @@ const TABS = [
   ['condicoes', 'Condições'],
   ['clausulas', 'Cláusulas'],
   ['autorizacoes', 'Imagem & voz'],
+  ['assinatura', 'Assinatura'],
+];
+// Contrato da equipe: sem plano comercial, kickoff, fidelidade nem autorização de imagem de cliente.
+const TABS_EQUIPE = [
+  ['contratante', 'Prestador'],
+  ['valores', 'Valores e escopo'],
+  ['clausulas', 'Cláusulas'],
   ['assinatura', 'Assinatura'],
 ];
 
@@ -77,6 +89,9 @@ export function render(main, id) {
     ct.documentoCongeladoEm = ct.assinadoEm || ct.enviadoEm || new Date().toISOString();
     store.upsert('contratos', ct);
   }
+  const equipe = isContratoEquipe(ct);
+  const ABAS = equipe ? TABS_EQUIPE : TABS;
+  const listaUrl = equipe ? '#/contratos-equipe' : '#/contratos';
   let tab = 'contratante';
   let zoom = null;
   let pages = [];
@@ -87,16 +102,16 @@ export function render(main, id) {
     <div class="ed-left">
       <div class="ed-head">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-          <a class="crumb" href="#/contratos" style="margin:0">${ICON.back} Contratos</a>
+          <a class="crumb" href="${listaUrl}" style="margin:0">${ICON.back} ${equipe ? 'Contratos da equipe' : 'Contratos de clientes'}</a>
           <div style="display:flex;gap:6px">
-            <button class="btn btn-sm" data-act="go-onb" title="Abrir ou iniciar Onboarding / Alinhamento">${ICON.play} Onboarding</button>
-            <button class="btn btn-sm" data-act="new-receipt">${ICON.wallet} Recibo</button>
+            ${equipe ? (ct.colaboradorId ? `<a class="btn btn-sm" href="#/colaboradores">${ICON.users} Cadastro</a>` : '') : `<button class="btn btn-sm" data-act="go-onb" title="Abrir ou iniciar Onboarding / Alinhamento">${ICON.play} Onboarding</button>
+            <button class="btn btn-sm" data-act="new-receipt">${ICON.wallet} Recibo</button>`}
             <button class="btn btn-sm btn-ghost btn-danger" data-act="excluir" title="Excluir este contrato">${ICON.trash} Excluir</button>
           </div>
         </div>
         <div class="ed-title"><h1 class="mono">${esc(ct.numero)}</h1><span id="st-chip"></span></div>
         <div class="small muted">${ct.propostaNumero ? `Gerado da proposta <a href="#/proposta/${ct.propostaId}">${esc(ct.propostaNumero)}</a>` : ''}</div>
-        <div class="tabs" id="tabs">${TABS.map(([k, l], i) => `<button data-tab="${k}"><span class="n">${i + 1}</span>${l}</button>`).join('')}</div>
+        <div class="tabs" id="tabs">${ABAS.map(([k, l], i) => `<button data-tab="${k}"><span class="n">${i + 1}</span>${l}</button>`).join('')}</div>
       </div>
       <div class="ed-body" id="tab"></div>
       <div class="ed-foot"><button class="btn btn-ghost" data-nav="-1">${ICON.back} Anterior</button><button class="btn btn-dark" data-nav="1">Próximo ${ICON.arrow}</button></div>
@@ -168,7 +183,97 @@ export function render(main, id) {
   };
 
   // ---------------------------------------------------------------- Contratante
+  function tabPrestador() {
+    const colab = ct.colaboradorId && store.find('colaboradores', ct.colaboradorId);
+    tabEl.innerHTML = `<div id="miss"></div>
+      <div class="sec"><div class="sec-h"><div><h3>${ICON.users} Qualificação do prestador</h3><p>Vem do cadastro${colab ? ` de <b>${esc(colab.nome)}</b>` : ''} em Colaboradores. Alterações aqui valem só para este contrato, até você salvar no cadastro.</p></div></div>
+        <div class="fgrid">
+          ${field(ct.contratante.tipo === 'PF' ? 'Nome completo' : 'Razão social', inp('contratante.nome'), 'c8')}
+          ${field(ct.contratante.tipo === 'PF' ? 'CPF' : 'CNPJ', inp('contratante.documento'), 'c4')}
+          ${field('Representante (pessoa que assina)', inp('contratante.representante.nome'), 'c8')}
+          ${field('CPF do representante', inp('contratante.representante.cpf'), 'c4')}
+          ${field('CEP', inp('contratante.cep'), 'c3')}
+          ${field('Logradouro', inp('contratante.logradouro'), 'c6')}
+          ${field('Número', inp('contratante.numero'), 'c3')}
+          ${field('Complemento', inp('contratante.complemento'), 'c4')}
+          ${field('Bairro', inp('contratante.bairro'), 'c4')}
+          ${field('Cidade', inp('contratante.cidade'), 'c3')}
+          ${field('UF', inp('contratante.uf', 'maxlength="2"'), 'c1')}
+          ${field('E-mail (recebe o link de assinatura)', inp('contratante.email', 'type="email"'), 'c6')}
+          ${field('WhatsApp', inp('contratante.whatsapp'), 'c6')}
+        </div></div>
+      <div class="sec" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-sm" data-act="pull-colab">${ICON.refresh} Puxar de novo do cadastro</button>
+        ${colab ? `<button class="btn btn-sm" data-act="push-colab">${ICON.upload} Salvar no cadastro do colaborador</button>` : ''}
+      </div>`;
+    const miss = () => {
+      const f = camposFaltando(ct.contratante);
+      const risco = ct.alertaPJ ? `<div class="note" style="margin-bottom:14px">${ICON.alert}<span><b>Cuidado com a pejotização${ct.riscoPJ === 'alto' ? ' (risco alto)' : ''}:</b> ${esc(ct.alertaPJ)}</span></div>` : '';
+      tabEl.querySelector('#miss').innerHTML = risco + (f.length
+        ? `<div class="note" style="margin-bottom:14px">${ICON.alert}<span>Faltam: <b>${f.join(', ')}</b></span></div>`
+        : `<div class="note ok" style="margin-bottom:14px">${ICON.check}<span>Qualificação completa do prestador.</span></div>`);
+    };
+    bind(tabEl, ct, () => { miss(); changed(); });
+    miss();
+    tabEl.querySelector('[data-act="pull-colab"]').onclick = () => {
+      const c = store.find('colaboradores', ct.colaboradorId);
+      if (!c) return toast('Cadastro do colaborador não encontrado.', 'err');
+      ct.contratante = parteDoColaborador(c);
+      changed();
+      tabPrestador();
+      toast('Dados atualizados do cadastro.');
+    };
+    tabEl.querySelector('[data-act="push-colab"]')?.addEventListener('click', () => {
+      if (salvarParteNoColaborador(ct)) toast('Cadastro do colaborador atualizado.');
+    });
+  }
+
+  // ---------------------------------------------------------------- Valores (equipe)
+  function tabValoresEquipe() {
+    const colab = ct.colaboradorId && store.find('colaboradores', ct.colaboradorId);
+    if (!colab) {
+      tabEl.innerHTML = `<div class="note">${ICON.alert}<span>Este contrato não está ligado a um cadastro de colaborador. Ajuste valores e escopo direto na aba Cláusulas.</span></div>`;
+      return;
+    }
+    const fs = store.state.catalogo.funcoes || [];
+    const c = calcOpcao(ct.opcao, ct.params);
+    const per = ct.params?.periodicidadePrestador || 'Mensal';
+    const valorAtual = per === 'Por Cliente' ? `${brl(c.final)} por cliente/mês` : per === 'Por Projeto' ? `${brl(c.unicoTotal || c.final)} por projeto` : per === 'Por Hora' ? `${brl(c.final)} por hora` : c.final > 0 ? `${brl(c.final)} por mês` : 'sem valor fixo';
+    tabEl.innerHTML = `
+      <div class="note info" style="margin-bottom:14px">${ICON.sparkle}<span>No contrato hoje: <b>${valorAtual}</b>${num(ct.comissaoPct) > 0 ? ` + <b>${pct(ct.comissaoPct)}</b> variável` : ''}, início em <b>${fmtDate(ct.dataInicio)}</b>. Os campos abaixo são do cadastro de ${esc(colab.nome)}.</span></div>
+      <div class="sec"><div class="sec-h"><div><h3>${ICON.wallet} Valor e forma de pagamento</h3><p>Critérios do contrato da equipe: valor pelos serviços do escopo, nunca salário. Valem só para este prestador.</p></div></div>
+        <div class="fgrid">
+          ${field('Forma de pagamento', `<select class="in" data-bind="periodicidade"><option value="Mensal">Mensal (pacote de serviços)</option><option value="Por Cliente">Por cliente atendido (mensal, variável)</option><option value="Por Projeto">Por projeto entregue</option><option value="Por Hora">Por hora técnica</option></select>`, 'c6')}
+          ${field('Valor (R$)', money('remuneracao', 'placeholder="0 = só variável"'), 'c6', 'Mensal: valor do mês. Por cliente: valor de cada cliente. Por projeto/hora: valor de cada unidade.')}
+          ${field('Parte variável (%)', numIn('comissaoPct', '%'), 'c4', 'Opcional.')}
+          ${field('Base da parte variável', inp('comissaoBase', 'placeholder="Em branco: faturamento de serviços recebido pela Fizgo"'), 'c8')}
+          ${field('Início da prestação', inp('dataInicio', 'type="date"'), 'c6', 'Não pode ser anterior à abertura do CNPJ.')}
+        </div></div>
+      <div class="sec"><div class="sec-h"><div><h3>${ICON.file} Função e escopo</h3><p>A função define objeto, entregáveis, prazos de conclusão e o risco de pejotização.</p></div></div>
+        <div class="fgrid">
+          ${field('Função principal', `<select class="in" data-bind="funcaoId"><option value="">— escolher —</option>${fs.map((f) => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>`, 'c6')}
+          ${field('Cargo / descrição curta', inp('cargo'), 'c6')}
+        </div></div>
+      <div class="sec">
+        <div class="note" style="margin-bottom:10px">${ICON.alert}<span>Aplicar refaz as cláusulas a partir do modelo do contrato da equipe. Ajustes feitos à mão na aba Cláusulas precisarão ser refeitos.</span></div>
+        <button class="btn btn-go" data-act="aplicar-equipe">${ICON.refresh} Aplicar ao contrato</button>
+      </div>`;
+    bind(tabEl, colab, () => store.upsert('colaboradores', colab));
+    tabEl.querySelector('[data-act="aplicar-equipe"]').onclick = async () => {
+      if (!(await confirmDialog('Refazer as cláusulas deste rascunho com os valores e a função do cadastro?', { ok: 'Aplicar' }))) return;
+      try {
+        atualizarContratoEquipe(ct);
+        changed();
+        tabValoresEquipe();
+        toast('Contrato atualizado com os valores do cadastro.');
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    };
+  }
+
   function tabContratante() {
+    if (equipe) return tabPrestador();
     tabEl.innerHTML = `<div id="miss"></div>
       <div class="sec"><div class="sec-h"><div><h3>${ICON.users} Dados do contratante</h3><p>Vieram do cadastro do cliente. Alterações aqui valem só para este contrato.</p></div></div>
         <div id="cf">${clienteForm()}</div></div>
@@ -178,9 +283,10 @@ export function render(main, id) {
       </div>`;
     const miss = () => {
       const f = camposFaltando(ct.contratante);
-      tabEl.querySelector('#miss').innerHTML = f.length
+      const risco = ct.alertaPJ ? `<div class="note" style="margin-bottom:14px">${ICON.alert}<span><b>Cuidado com a pejotização${ct.riscoPJ === 'alto' ? ' (risco alto)' : ''}:</b> ${esc(ct.alertaPJ)}</span></div>` : '';
+      tabEl.querySelector('#miss').innerHTML = risco + (f.length
         ? `<div class="note" style="margin-bottom:14px">${ICON.alert}<span>Faltam: <b>${f.join(', ')}</b></span></div>`
-        : `<div class="note ok" style="margin-bottom:14px">${ICON.check}<span>Qualificação completa do contratante.</span></div>`;
+        : `<div class="note ok" style="margin-bottom:14px">${ICON.check}<span>Qualificação completa do contratante.</span></div>`);
     };
     wireClienteForm(tabEl.querySelector('#cf'), ct.contratante, () => {
       miss();
@@ -247,10 +353,9 @@ export function render(main, id) {
       percentual: num(ct.params?.comissaoPct) || 0,
       gatilhoValor: num(ct.params?.comissaoGatilho) || 0,
       incidencia: ct.params?.comissaoIncidencia || 'excedente',
-      baseCalculo: ct.params?.comissaoBase || 'os ganhos / arrecadação bruta do evento ou projeto',
+      baseCalculo: ct.params?.comissaoBase || PADRAO_COMISSAO_CLIENTE.base,
       prazoApuracao:
-        ct.params?.comissaoPrazo ||
-        'em até 05 (cinco) dias úteis após a apuração/fechamento do evento ou período',
+        ct.params?.comissaoPrazo || PADRAO_COMISSAO_CLIENTE.prazo,
     };
     if (op.condicoesExtras == null) op.condicoesExtras = ct.params?.condicoesExtras || '';
     const p = store.find('propostas', ct.propostaId);
@@ -355,7 +460,7 @@ export function render(main, id) {
           <!-- 2. PACOTE FECHADO / VALOR ÚNICO (COM SWITCH PARA ATIVAR OU DESLIGAR) -->
           <div class="field c12" style="background:#F8FAFC;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:4px">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-              ${sw('unicoAtivo', '<b>🎉 Ativar Pacote Fechado / Valor Único (com opção de dividir mensalmente — Ex.: Festa Queijos e Vinhos)</b>')}
+              ${sw('unicoAtivo', '<b>🎉 Ativar Pacote Fechado / Valor Único (com opção de dividir mensalmente)</b>')}
             </div>
             <div class="fgrid" data-ct-unico style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)">
               <div class="field c4"><label>Valor Total Fechado do Pacote (R$)</label>${money('valorUnicoManual', 'placeholder="Soma dos itens ou cravar valor"')}</div>
@@ -374,23 +479,22 @@ export function render(main, id) {
             </div>
           </div>
 
-          <!-- 3. COMISSÃO / % SOBRE GANHOS A PARTIR DE META (EX.: R$ 200.000,00) + CONDIÇÕES EXTRAS -->
+          <!-- 3. COMISSÃO / % SOBRE GANHOS A PARTIR DE META + CONDIÇÕES EXTRAS -->
           <div class="field c12" style="background:rgba(14,165,233,.06);border:1.5px solid rgba(14,165,233,.35);border-radius:12px;padding:12px 14px;margin-top:4px">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-              ${sw('comissao.ativo', '<b>📈 Ativar % sobre Ganhos / Faturamento a partir de uma Meta (Ex.: % sobre ganhos a partir de R$ 200.000,00)</b>')}
-              <button type="button" class="btn btn-sm btn-dark" id="ct-preset-comissao">🍷 Preencher: % a partir de R$ 200.000,00</button>
+              ${sw('comissao.ativo', '<b>📈 Ativar % sobre Ganhos / Faturamento (opcional, a partir de uma meta)</b>')}
             </div>
             <div class="fgrid" data-ct-com style="margin-top:10px">
               <div class="field c3"><label>% sobre Ganhos / Resultados</label><div class="in-group"><input class="in" type="number" step="0.1" min="0" max="100" data-type="num" data-bind="comissao.percentual" placeholder="Ex.: 10"><span>%</span></div></div>
-              <div class="field c4"><label>A partir de qual valor / meta (R$)?</label>${money('comissao.gatilhoValor', 'placeholder="Ex.: 200000"')}</div>
+              <div class="field c4"><label>A partir de qual valor / meta (R$)?</label>${money('comissao.gatilhoValor', 'placeholder="0 = desde o primeiro real"')}</div>
               <div class="field c5"><label>Como calcula a %?</label>
                 <select class="in" data-bind="comissao.incidencia">
-                  <option value="excedente">Sobre o que ultrapassar a meta (ex.: acima de R$ 200.000,00)</option>
+                  <option value="excedente">Sobre o que ultrapassar a meta</option>
                   <option value="total_atingido">Sobre o valor total assim que atingir a meta</option>
                 </select>
               </div>
-              <div class="field c6"><label>Sobre quais ganhos incide? (Base de cálculo)</label><input class="in" data-bind="comissao.baseCalculo" placeholder="Ex.: os ganhos / arrecadação bruta do evento (convites, mesas e patrocínios)"></div>
-              <div class="field c6"><label>Prazo e forma de apuração / pagamento</label><input class="in" data-bind="comissao.prazoApuracao" placeholder="Ex.: em até 05 dias úteis após o evento, mediante borderô oficial"></div>
+              <div class="field c6"><label>Sobre quais ganhos incide? (Base de cálculo)</label><input class="in" data-bind="comissao.baseCalculo" placeholder="Ex.: a receita bruta apurada com o projeto"></div>
+              <div class="field c6"><label>Prazo e forma de apuração / pagamento</label><input class="in" data-bind="comissao.prazoApuracao" placeholder="Ex.: em até 5 dias úteis após o fechamento da apuração"></div>
               <div class="field c12"><span class="hint">Quando ativo, adiciona automaticamente na Tabela de Valores, nas Condições de Pagamento e ativa a Cláusula de Remuneração Variável sobre Ganhos no contrato!</span></div>
             </div>
             <div class="field c12" style="margin-top:10px;border-top:1px dashed rgba(14,165,233,.3);padding-top:10px">
@@ -536,20 +640,6 @@ export function render(main, id) {
       if (!num(op.valorMensalFinalManual) && cNow.final > 0) op.valorMensalFinalManual = cNow.final;
       after();
       tabPlano();
-    });
-    tabEl.querySelector('#ct-preset-comissao')?.addEventListener('click', () => {
-      op.comissao ||= {};
-      op.comissao.ativo = true;
-      if (!num(op.comissao.percentual)) op.comissao.percentual = 10;
-      if (!num(op.comissao.gatilhoValor)) op.comissao.gatilhoValor = 200000;
-      op.comissao.incidencia ||= 'excedente';
-      op.comissao.baseCalculo ||=
-        'os ganhos / arrecadação bruta do evento (venda de convites, mesas e cotas de patrocínio)';
-      op.comissao.prazoApuracao ||=
-        'em até 05 (cinco) dias úteis após a realização do evento, mediante apuração do borderô oficial';
-      after();
-      tabPlano();
-      toast('Comissão sobre ganhos a partir de R$ 200.000,00 ativada!');
     });
     const ex = tabEl.querySelector('#extras');
     ex.value = (op.extras || []).join('\n');
@@ -729,6 +819,8 @@ export function render(main, id) {
   // ---------------------------------------------------------------- Condições
   function tabCondicoes() {
     ct.params ||= {};
+    // O bloco de pacote fechado só aparece em contratos de evento/valor único: não é regra de todo contrato.
+    const ehEvento = ct.modeloId === 'pacote_evento' || ct.revisaoJuridica?.baseId === 'pacote_evento' || !!ct.params.nomeEvento || !!ct.params.dataEvento || !!ct.opcao?.unicoAtivo;
     ct.params.taxaRompimentoTipo ||= 'pct';
     if (ct.params.taxaRompimentoValor == null) ct.params.taxaRompimentoValor = 30;
     ct.params.formaPagamentoEvento ||=
@@ -745,10 +837,9 @@ export function render(main, id) {
       ct.params.comissaoGatilho = num(ct.opcao?.comissao?.gatilhoValor) || 0;
     ct.params.comissaoIncidencia ||= ct.opcao?.comissao?.incidencia || 'excedente';
     ct.params.comissaoBase ||=
-      ct.opcao?.comissao?.baseCalculo || 'os ganhos / arrecadação bruta do evento ou projeto';
+      ct.opcao?.comissao?.baseCalculo || PADRAO_COMISSAO_CLIENTE.base;
     ct.params.comissaoPrazo ||=
-      ct.opcao?.comissao?.prazoApuracao ||
-      'em até 05 (cinco) dias úteis após a apuração/fechamento do evento ou período';
+      ct.opcao?.comissao?.prazoApuracao || PADRAO_COMISSAO_CLIENTE.prazo;
     if (ct.params.condicoesExtras == null)
       ct.params.condicoesExtras = ct.opcao?.condicoesExtras || '';
 
@@ -761,9 +852,9 @@ export function render(main, id) {
           ${field('Data da assinatura', inp('dataAssinatura', 'type="date"'), 'c6')}
           ${field('Local da assinatura', inp('cidadeAssinatura'), 'c12')}
         </div></div>
-      <div class="sec" style="border-left:3px solid var(--mint);padding-left:12px"><div class="sec-h"><div><h3>🎉 Pacote Fechado por Evento / Prestação Única (Pagamento Mensal Dividido & Taxa de Rompimento)</h3><p>Ideal para Festa Queijos e Vinhos — Rotary Clube e eventos com pacote fechado pago de forma mensal dividida e taxa de rompimento própria.</p></div></div>
+      ${ehEvento ? `<div class="sec" style="border-left:3px solid var(--mint);padding-left:12px"><div class="sec-h"><div><h3>🎉 Pacote Fechado por Evento / Prestação Única</h3><p>Para eventos ou projetos com data final, pagamento fechado (à vista, com entrada ou em parcelas) e taxa de rompimento própria. Os valores valem só para este contrato.</p></div></div>
         <div class="fgrid">
-          ${field('Nome do Evento / Projeto de Prestação Única', inp('params.nomeEvento', 'placeholder="Ex.: Festa Queijos e Vinhos"'), 'c8')}
+          ${field('Nome do Evento / Projeto de Prestação Única', inp('params.nomeEvento', 'placeholder="Ex.: Inauguração, festa anual, lançamento"'), 'c8')}
           ${field('Data do Evento / Prazo Final', inp('params.dataEvento', 'type="date"'), 'c4')}
           ${field(
             'Como o Valor Fechado será Pago?',
@@ -787,28 +878,28 @@ export function render(main, id) {
             ${inp('params.condicaoPagamentoEvento', 'placeholder="Em branco = gera automaticamente: Valor fechado global de R$ X, pago de forma mensal dividido em N parcelas mensais..."')}
           </div>
         </div></div>
+      ` : ''}
       <div class="sec" style="border-left:3px solid #0EA5E9;padding-left:12px">
         <div class="sec-h">
           <div>
-            <h3>📈 Comissão / % sobre Ganhos a partir de Meta (Ex.: R$ 200.000,00) & Condições Especiais</h3>
+            <h3>📈 Comissão / % sobre Ganhos & Condições Especiais</h3>
             <p>Configure aqui (ou na aba Plano & valores) a cobrança de % sobre ganhos a partir de um patamar/meta e outras observações financeiras.</p>
           </div>
-          <button type="button" class="btn btn-sm btn-dark" id="btn-preset-com-cond">🍷 Preencher: % a partir de R$ 200.000,00</button>
         </div>
         <div class="fgrid">
           <div class="field c12">${sw('params.comissaoAtiva', '<b>Ativar cobrança de % sobre ganhos / faturamento no contrato</b>')}</div>
           ${field('% sobre Ganhos / Resultados', numIn('params.comissaoPct', '%'), 'c3')}
-          ${field('A partir de qual valor / meta (R$)?', money('params.comissaoGatilho', 'placeholder="Ex.: 200000"'), 'c4')}
+          ${field('A partir de qual valor / meta (R$)?', money('params.comissaoGatilho', 'placeholder="0 = desde o primeiro real"'), 'c4')}
           ${field(
             'Como calcula a %?',
             `<select class="in" data-bind="params.comissaoIncidencia">
-            <option value="excedente">Sobre o que ultrapassar a meta (ex.: acima de R$ 200.000,00)</option>
+            <option value="excedente">Sobre o que ultrapassar a meta</option>
             <option value="total_atingido">Sobre o valor total assim que atingir a meta</option>
           </select>`,
             'c5'
           )}
-          ${field('Sobre quais ganhos incide? (Base de cálculo)', inp('params.comissaoBase', 'placeholder="Ex.: os ganhos / arrecadação bruta com vendas de convites, mesas e patrocínios"'), 'c6')}
-          ${field('Prazo e forma de apuração / pagamento', inp('params.comissaoPrazo', 'placeholder="Ex.: em até 05 dias úteis após o evento, mediante borderô oficial"'), 'c6')}
+          ${field('Sobre quais ganhos incide? (Base de cálculo)', inp('params.comissaoBase', 'placeholder="Ex.: a receita bruta apurada com o projeto"'), 'c6')}
+          ${field('Prazo e forma de apuração / pagamento', inp('params.comissaoPrazo', 'placeholder="Ex.: em até 5 dias úteis após o fechamento da apuração"'), 'c6')}
           <div class="field c12">
             <label>📝 Informações Adicionais de Valores & Condições Especiais (aparece na Tabela e na Cláusula de Pagamento)</label>
             <textarea class="in" rows="2" data-bind="params.condicoesExtras" placeholder="Escreva aqui qualquer regra extra de valores, bônus de meta, condição especial de pagamento ou observação..."></textarea>
@@ -870,28 +961,6 @@ export function render(main, id) {
         aplicarCondicoes(ct);
       }
       changed();
-    });
-    tabEl.querySelector('#btn-preset-com-cond')?.addEventListener('click', () => {
-      ct.params.comissaoAtiva = true;
-      if (!num(ct.params.comissaoPct)) ct.params.comissaoPct = 10;
-      if (!num(ct.params.comissaoGatilho)) ct.params.comissaoGatilho = 200000;
-      ct.params.comissaoIncidencia ||= 'excedente';
-      ct.params.comissaoBase ||=
-        'os ganhos / arrecadação bruta do evento (venda de convites, mesas e cotas de patrocínio)';
-      ct.params.comissaoPrazo ||=
-        'em até 05 (cinco) dias úteis após a realização do evento, mediante apuração do borderô oficial';
-      ct.opcao.comissao = {
-        ativo: true,
-        percentual: ct.params.comissaoPct,
-        gatilhoValor: ct.params.comissaoGatilho,
-        incidencia: ct.params.comissaoIncidencia,
-        baseCalculo: ct.params.comissaoBase,
-        prazoApuracao: ct.params.comissaoPrazo,
-      };
-      aplicarCondicoes(ct);
-      changed();
-      tabCondicoes();
-      toast('Comissão sobre ganhos a partir de R$ 200.000,00 preenchida!');
     });
     tabEl.querySelector('#btn-limpar-cond-ev')?.addEventListener('click', () => {
       ct.params.condicaoPagamentoEvento = '';
@@ -1109,7 +1178,7 @@ export function render(main, id) {
   }
   // Envio manual (sem token do Autentique)
   function secManual(c) {
-    return `<div class="sec"><div class="sec-h"><div><h3>${ICON.send} Assinatura pelo Autentique</h3><p>3 passos: baixe o PDF, crie o documento no Autentique e avise o cliente. <a href="#/config/autentique">Conecte o Autentique</a> para fazer tudo com 1 clique.</p></div></div>
+    return `<div class="sec"><div class="sec-h"><div><h3>${ICON.send} Assinatura pelo Autentique</h3><p>3 passos: baixe o PDF, crie o documento no Autentique e avise ${equipe ? 'o prestador' : 'o cliente'}. <a href="#/config/autentique">Conecte o Autentique</a> para fazer tudo com 1 clique.</p></div></div>
         <div class="box" style="display:flex;flex-direction:column;gap:10px">
           <div class="steps-mini"><b>1</b><button class="btn btn-dark" data-act="pdf2">${ICON.download} Baixar PDF do contrato</button></div>
           <div class="steps-mini"><b>2</b><a class="btn" href="https://painel.autentique.com.br" target="_blank" rel="noopener">${ICON.sign} Abrir o Autentique</a></div>
@@ -1119,8 +1188,8 @@ export function render(main, id) {
                 `<div class="signer"><div><b>${esc(x.nome || '—')}</b><span>${esc(x.papel)}</span></div><span class="mono small">${esc(x.email || 'sem e-mail')}</span>${x.email ? `<button class="btn btn-sm btn-ghost" data-copy="${i}" title="Copiar e-mail">${ICON.copy}</button>` : ''}</div>`
             )
             .join('')}</div>
-          <div class="steps-mini"><b>3</b><button class="btn btn-wa" data-act="wa">${ICON.whatsapp} Avisar o cliente no WhatsApp</button></div>
-          ${c.kickoff && !ct.kickoffPago ? `<button class="btn" data-act="wa-kick">${ICON.wallet} Cobrar kickoff (${brlShort(c.kickoff)}) no WhatsApp</button>` : ''}
+          <div class="steps-mini"><b>3</b><button class="btn btn-wa" data-act="wa">${ICON.whatsapp} Avisar ${equipe ? 'o prestador' : 'o cliente'} no WhatsApp</button></div>
+          ${!equipe && c.kickoff && !ct.kickoffPago ? `<button class="btn" data-act="wa-kick">${ICON.wallet} Cobrar kickoff (${brlShort(c.kickoff)}) no WhatsApp</button>` : ''}
           <p class="small muted" style="margin:0">Quando o Autentique avisar que todos assinaram, baixe a via assinada e anexe abaixo: o contrato vira "Assinado".</p>
         </div></div>`;
   }
@@ -1135,7 +1204,7 @@ export function render(main, id) {
           ${teste ? `<div class="note">${ICON.alert}<span><b>Modo teste ligado</b>: o documento não vale juridicamente. Desligue em <a href="#/config/autentique">Configurações → Autentique</a> para enviar de verdade.</span></div>` : ''}
           <div class="signers" style="margin:0">${sig.map((x) => `<div class="signer"><div><b>${esc(x.nome || '—')}</b><span>${esc(x.papel)}${x.via ? ` · via ${x.via}` : ''}</span></div>${x.faltando ? `<span class="small" style="color:var(--red);font-weight:700">falta ${esc(x.faltando)}</span>` : `<span class="mono small">${esc(x.signer.email || x.signer.phone || 'link')}</span>`}</div>`).join('')}</div>
           <button class="btn btn-go" data-act="aut-enviar">${ICON.send} ${teste ? 'Enviar teste' : 'Enviar para assinatura'} no Autentique</button>
-          ${c.kickoff && !ct.kickoffPago ? `<button class="btn" data-act="wa-kick">${ICON.wallet} Cobrar kickoff (${brlShort(c.kickoff)}) no WhatsApp</button>` : ''}
+          ${!equipe && c.kickoff && !ct.kickoffPago ? `<button class="btn" data-act="wa-kick">${ICON.wallet} Cobrar kickoff (${brlShort(c.kickoff)}) no WhatsApp</button>` : ''}
         </div></div>`;
     }
     const ass = a.assinaturas || [];
@@ -1154,9 +1223,9 @@ export function render(main, id) {
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn btn-dark" data-act="aut-status">${ICON.refresh} Atualizar status</button>
           <a class="btn" href="${linkPainel(ct)}" target="_blank" rel="noopener">Abrir no Autentique</a>
-          ${ct.status !== 'Assinado' ? `<button class="btn btn-wa" data-act="wa">${ICON.whatsapp} ${a.linkCliente ? 'Mandar link no WhatsApp' : 'Avisar o cliente'}</button>` : ''}
+          ${ct.status !== 'Assinado' ? `<button class="btn btn-wa" data-act="wa">${ICON.whatsapp} ${a.linkCliente ? 'Mandar link no WhatsApp' : equipe ? 'Avisar o prestador' : 'Avisar o cliente'}</button>` : ''}
           ${a.linkCliente && ct.status !== 'Assinado' ? `<button class="btn" data-act="copy-link">${ICON.copy} Copiar link</button>` : ''}
-          ${c.kickoff && !ct.kickoffPago ? `<button class="btn" data-act="wa-kick">${ICON.wallet} Cobrar kickoff</button>` : ''}
+          ${!equipe && c.kickoff && !ct.kickoffPago ? `<button class="btn" data-act="wa-kick">${ICON.wallet} Cobrar kickoff</button>` : ''}
         </div>
         ${ct.status !== 'Assinado' ? `<button class="btn btn-ghost btn-sm btn-danger" data-act="aut-cancelar" style="align-self:flex-start">${ICON.trash} Cancelar envio</button>` : ''}
         ${ct.status === 'Assinado' && !ct.arquivoAssinado && a.arquivos?.signed ? `<a class="btn btn-sm" href="${esc(a.arquivos.signed)}" target="_blank" rel="noopener">${ICON.download} Via assinada no Autentique</a>` : ''}
@@ -1200,7 +1269,7 @@ export function render(main, id) {
     tabEl.innerHTML = `
       <div class="sec"><div class="sec-h"><h3>${ICON.sign} Status</h3></div>
         <div class="fgrid">${field('Situação do contrato', `<select class="in" data-bind="status">${['Rascunho', 'Enviado', 'Assinado', 'Encerrado'].map((s) => `<option>${s}</option>`).join('')}</select>`, 'c12')}
-        ${c.kickoff ? `<div class="field c12">${sw('kickoffPago', `Kickoff de ${brlShort(c.kickoff)} recebido`)}</div>` : ''}</div></div>
+        ${!equipe && c.kickoff ? `<div class="field c12">${sw('kickoffPago', `Kickoff de ${brlShort(c.kickoff)} recebido`)}</div>` : ''}</div></div>
       <div class="sec"><div class="sec-h"><h3>${ICON.users} Testemunhas</h3></div>
         <div class="fgrid">
           ${field('Testemunha 1', inp('testemunhas.0.nome'), 'c5')}${field('CPF', inp('testemunhas.0.cpf'), 'c3')}${field('E-mail (Autentique)', inp('testemunhas.0.email'), 'c4')}
@@ -1401,6 +1470,7 @@ export function render(main, id) {
     condicoes: tabCondicoes,
     clausulas: tabClausulas,
     autorizacoes: () => renderAuthorizationTab(tabEl, ct, st, changed),
+    valores: tabValoresEquipe,
     assinatura: tabAssinatura,
   };
   const showTab = (k) => {
@@ -1431,7 +1501,7 @@ export function render(main, id) {
           delete draft[key];
         Object.assign(draft, {
           id: uid('ct'),
-          numero: store.nextNumero('contratos', 'CT'),
+          numero: store.nextNumero('contratos', equipe ? 'COLAB' : 'CT'),
           status: 'Rascunho',
           origemContratoId: originalId,
           criadoEm: new Date().toISOString(),
@@ -1441,10 +1511,10 @@ export function render(main, id) {
       };
     }
     tabEl.scrollTop = 0;
-    const i = TABS.findIndex((t) => t[0] === k);
+    const i = ABAS.findIndex((t) => t[0] === k);
     main.querySelector('[data-nav="-1"]').style.visibility = i ? 'visible' : 'hidden';
     main.querySelector('[data-nav="1"]').style.visibility =
-      i < TABS.length - 1 ? 'visible' : 'hidden';
+      i < ABAS.length - 1 ? 'visible' : 'hidden';
   };
   const nome = () =>
     `[${slug(ct.contratante.nomeFantasia || ct.contratante.nome || 'CLIENTE').toUpperCase()}] CONTRATO ${ct.numero}`;
@@ -1482,7 +1552,7 @@ export function render(main, id) {
     }
     store.remove('contratos', ct.id);
     toast('Contrato excluído com sucesso.');
-    location.hash = '#/contratos';
+    location.hash = listaUrl;
   };
 
   main.addEventListener('click', (e) => {
@@ -1513,8 +1583,8 @@ export function render(main, id) {
   main.querySelectorAll('[data-nav]').forEach(
     (b) =>
       (b.onclick = () => {
-        const i = TABS.findIndex((t) => t[0] === tab) + Number(b.dataset.nav);
-        if (TABS[i]) showTab(TABS[i][0]);
+        const i = ABAS.findIndex((t) => t[0] === tab) + Number(b.dataset.nav);
+        if (ABAS[i]) showTab(ABAS[i][0]);
       })
   );
   main.querySelectorAll('[data-z]').forEach(

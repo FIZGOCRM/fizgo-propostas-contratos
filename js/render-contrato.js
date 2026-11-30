@@ -207,9 +207,11 @@ export function buildVars(ct, settings) {
       salarioCLT: valorTxt(c.final),
       remuneracaoPrestador: r.periodicidadePrestador === 'Por Projeto'
         ? `${valorTxt(c.unicoTotal)} por projeto entregue e aprovado`
+        : r.periodicidadePrestador === 'Por Cliente'
+          ? `${valorTxt(c.final)} por mês para cada cliente da CONTRATANTE cuja produção esteja a cargo da CONTRATADA naquele mês, conforme a relação de clientes combinada por escrito no início de cada mês. O número de clientes pode variar mês a mês por acordo entre as partes, sem valor fixo mínimo, e a CONTRATADA pode recusar novos clientes. Cliente incluído ou retirado no curso do mês será pago proporcionalmente às entregas realizadas`
         : r.periodicidadePrestador === 'Por Hora'
           ? `${valorTxt(c.final)} por hora técnica efetivamente prestada, conforme relatório acordado`
-          : `${valorTxt(c.final)} mensais pelas entregas contratadas`,
+          : `${valorTxt(c.final)} por mês, pelo pacote de serviços do escopo, independentemente do tempo dedicado à sua execução`,
       jornadaCLT: r.jornadaCLT || '[informar jornada e intervalos]',
       localCLT: r.localCLT || '[informar local e modalidade]',
       normaCLT: r.normaCLT || '[confirmar enquadramento coletivo]',

@@ -400,7 +400,7 @@ function opcaoPage(p, op, idx, total, settings, page) {
         c.formaUnico === 'parcelado_mensal'
           ? `
         <div class="price-tag">Pacote Fechado · Dividido Mensalmente</div>
-        <div class="price-new">${c.parcelasUnico}x de ${brlShort(c.valorParcelaUnico)}<span>/mês</span></div>
+        <div class="price-new"><small class="price-x">${c.parcelasUnico}x de</small>${brlShort(c.valorParcelaUnico)}<span>por mês</span></div>
         <div class="price-next"><span>Valor Total do Pacote Fechado</span><b>${brlShort(c.unicoTotal)}</b></div>
         <div class="price-note">${c.unicoEntrada > 0 ? `Com entrada de <b>${brlShort(c.unicoEntrada)}</b> + ${c.parcelasUnico} parcelas mensais (vencimento dia ${c.diaVencimentoUnico}).` : `Valor fechado de ${brlShort(c.unicoTotal)} dividido em ${c.parcelasUnico} parcelas mensais sem juros (vencimento dia ${c.diaVencimentoUnico}).`} ${esc(c.notaParcelamento)}</div>
       `

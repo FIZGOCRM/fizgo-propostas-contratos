@@ -8,6 +8,7 @@ import { alertas } from './flow.js';
 import { sincronizarPendentes } from './autentique.js';
 import { toast,esc } from './util.js';
 import { applyBranding } from './branding.js';
+import { isContratoEquipe } from './contract-defaults.js';
 import { requireAccess, installAccessControls } from './access-controls.js';
 import * as Painel from './views/painel.js';
 import * as Propostas from './views/propostas.js';
@@ -32,6 +33,7 @@ const ROUTES = {
   emails: Emails,
   entrada: { render: (main, id) => id ? Onboarding.render(main, `${id}?modo=entrada`) : Onboarding.renderEntradas(main), unmount: Onboarding.unmount },
   colaboradores: Colaboradores,
+  'contratos-equipe': { render: (main) => Contratos.render(main, 'equipe'), unmount: Contratos.unmount },
   clientes: Clientes, catalogo: Catalogo, portfolio: Portfolio, calculadoras: Calculadoras, extras: Extras, config: Config,
 };
 
@@ -39,13 +41,14 @@ const NAV = [
   ['sec', 'Comercial'],
   ['painel', 'Painel', 'home'],
   ['propostas', 'Propostas', 'file', () => store.state.propostas.filter((p) => ['Rascunho', 'Enviada'].includes(p.status)).length],
-  ['contratos', 'Contratos', 'sign', () => store.state.contratos.filter((c) => c.status !== 'Assinado' && c.status !== 'Encerrado').length],
+  ['contratos', 'Contratos de clientes', 'sign', () => store.state.contratos.filter((c) => !isContratoEquipe(c) && c.status !== 'Assinado' && c.status !== 'Encerrado').length],
   ['recibos', 'Recibos', 'wallet'],
   ['entrada', 'Entrada de clientes', 'users'],
   ['onboarding', 'Onboarding & CS', 'play', () => (store.state.onboardings || []).filter((o) => o.satisfacao?.saude === 'critico' || o.satisfacao?.saude === 'atencao' || o.status === 'Em andamento').length],
   ['clientes', 'Clientes', 'users'],
   ['sec', 'Equipe & Prestadores'],
   ['colaboradores', 'Colaboradores & PJ', 'users', () => store.state.colaboradores?.filter((c) => c.status === 'Ativo').length],
+  ['contratos-equipe', 'Contratos da equipe', 'sign', () => store.state.contratos.filter((c) => isContratoEquipe(c) && c.status !== 'Assinado' && c.status !== 'Encerrado').length],
   ['sec', 'Ferramentas'],
   ['catalogo', 'Serviços & planos', 'box'],
   ['extras', 'Tabela de extras', 'tag'],
@@ -60,7 +63,11 @@ let access = null;
 
 function renderNav(active) {
   const nav = document.getElementById('side-nav');
-  const parent = { proposta: 'propostas', contrato: 'contratos',recibo:'recibos' }[active] || active;
+  let parent = { proposta: 'propostas', contrato: 'contratos',recibo:'recibos' }[active] || active;
+  if (active === 'contrato') {
+    const id = location.hash.replace(/^#\/?/, '').split('/')[1];
+    if (isContratoEquipe(store.find('contratos', id))) parent = 'contratos-equipe';
+  }
   nav.innerHTML = NAV.map(([id, label, ico, count]) => {
     if (id === 'sec') return `<div class="sec">${label}</div>`;
     const custom=store.state.settings.personalizacao?.navegacao?.[id];
@@ -123,7 +130,7 @@ async function boot() {
     if (!access.isActive()) return;
     const avisos = await sincronizarPendentes();
     avisos.forEach((a) => toast(a.texto, a.tipo, 8000));
-    if (avisos.length && ['painel', 'contratos'].includes(location.hash.replace(/^#\//, '').split('/')[0])) route();
+    if (avisos.length && ['painel', 'contratos', 'contratos-equipe'].includes(location.hash.replace(/^#\//, '').split('/')[0])) route();
   };
   sync();
   setInterval(sync, 15 * 60 * 1000);

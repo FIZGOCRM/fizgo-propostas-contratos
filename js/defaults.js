@@ -987,7 +987,7 @@ const projetoRescisao = { id: 'rescisao', titulo: 'RESCISÃO', texto: `{{n}}.1. 
 
 {{n}}.3. A rescisão deste contrato por justa causa, nos termos da legislação aplicável, isenta a Parte inocente do pagamento de qualquer multa ou indenização.` };
 
-// ---------- Cláusulas específicas para Pacote Fechado por Evento / Prestação Única (ex.: Festa Queijos e Vinhos - Rotary Clube) ----------
+// ---------- Cláusulas específicas para Pacote Fechado por Evento / Prestação Única ----------
 const eventoObjeto = {
   id: 'objeto',
   titulo: 'OBJETO DO CONTRATO E PACOTE FECHADO',

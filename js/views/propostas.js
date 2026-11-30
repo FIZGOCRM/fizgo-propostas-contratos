@@ -359,8 +359,8 @@ export function render(main) {
     if (t.dataset.del) {
       const p = store.find('propostas', t.dataset.del);
       const isR = p && p.status === 'Rascunho';
-      const msg = isR 
-        ? `Excluir definitivamente o rascunho <b>${p?.numero || ''}</b>? Esta ação não pode ser desfeita.` 
+      const msg = isR
+        ? `Excluir definitivamente o rascunho <b>${p?.numero || ''}</b>? Esta ação não pode ser desfeita.`
         : `Excluir a proposta <b>${p?.numero || ''}</b>? O contrato gerado a partir dela (se houver) continuará salvo.`;
       if (await confirmDialog(msg, { ok: isR ? 'Excluir Rascunho' : 'Excluir Proposta', danger: true })) {
         store.remove('propostas', t.dataset.del);
@@ -375,9 +375,11 @@ export function render(main) {
         if (!m.tel) return toast('Cliente sem WhatsApp cadastrado.', 'warn');
         const cli = store.state.clientes.find((c) => c.id === p.clienteId);
         const nome = `[${slug(cli?.nomeFantasia || cli?.nome || p.saudacao || 'CLIENTE').toUpperCase()}] PROPOSTA ${p.numero}`;
-        renderProposta(p, store.state).then((pages) => enviarPDFWhatsApp(pages, nome, { ...m, onEnviado: () => {
-          if (p.status === 'Rascunho') { p.status = 'Enviada'; p.enviadaEm = new Date().toISOString(); store.upsert('propostas', p); draw(); }
-        } }));
+        renderProposta(p, store.state).then((pages) => enviarPDFWhatsApp(pages, nome, {
+          ...m, onEnviado: () => {
+            if (p.status === 'Rascunho') { p.status = 'Enviada'; p.enviadaEm = new Date().toISOString(); store.upsert('propostas', p); draw(); }
+          }
+        }));
       }
     }
   });

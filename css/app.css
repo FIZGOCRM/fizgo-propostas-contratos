@@ -326,8 +326,10 @@ button { font: inherit; }
 .logo-up .lg-prev img { max-width: 90%; max-height: 80%; }
 
 @media (max-width: 1100px) {
-  .editor { grid-template-columns: 1fr; }
-  .ed-left, .ed-right { position: static; height: auto; }
+  .editor { grid-template-columns: minmax(0, 1fr); }
+  .ed-left, .ed-right { position: static; height: auto; min-width: 0; }
+  /* Tabelas largas rolam dentro do próprio cartão em vez de empurrar a página inteira para o lado. */
+  :has(> .table) { overflow-x: auto; }
   .pv { min-height: 70vh; }
   .g4 { grid-template-columns: repeat(2, 1fr); }
   .pipe { grid-template-columns: repeat(2, 1fr); }

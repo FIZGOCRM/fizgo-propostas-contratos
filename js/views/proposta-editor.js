@@ -1,5 +1,6 @@
 // Editor de proposta: formulário em etapas + calculadora de planos + pré-visualização ao vivo.
 import { nicheOptions } from '../niche-catalog.js';
+import { PADRAO_COMISSAO_CLIENTE } from '../contract-defaults.js';
 import { store } from '../store.js';
 import { ICON } from '../icons.js';
 import {
@@ -352,18 +353,17 @@ export function render(main, id) {
             </div>
           </div>
 
-          <!-- BLOCO DESTACADO: COMISSÃO / % SOBRE GANHOS A PARTIR DE META (EX.: R$ 200.000,00) + CONDIÇÕES EXTRAS -->
+          <!-- BLOCO DESTACADO: COMISSÃO / % SOBRE GANHOS A PARTIR DE META + CONDIÇÕES EXTRAS -->
           <div class="field c12" style="background:rgba(14,165,233,.06);border:1.5px solid rgba(14,165,233,.35);border-radius:12px;padding:12px 14px;margin-top:4px">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-              ${sw('comissao.ativo', '<b>📈 Cobrar % sobre Ganhos / Resultados a partir de uma Meta (Ex.: % sobre ganhos a partir de R$ 200.000,00)</b>')}
-              <button type="button" class="btn btn-sm btn-dark" id="btn-preset-com-prop">🍷 Preencher: % a partir de R$ 200.000,00</button>
+              ${sw('comissao.ativo', '<b>📈 Cobrar % sobre Ganhos / Resultados (opcional, a partir de uma meta)</b>')}
             </div>
             <div class="fgrid" data-com style="margin-top:10px">
               <div class="field c3"><label>% sobre Ganhos</label><div class="in-group"><input class="in" type="number" step="0.1" min="0" max="100" data-type="num" data-bind="comissao.percentual" placeholder="Ex.: 10"><span>%</span></div></div>
-              <div class="field c4"><label>A partir de qual valor / meta (R$)?</label>${money('comissao.gatilhoValor', 'placeholder="Ex.: 200000"')}</div>
+              <div class="field c4"><label>A partir de qual valor / meta (R$)?</label>${money('comissao.gatilhoValor', 'placeholder="0 = desde o primeiro real"')}</div>
               <div class="field c5"><label>Como calcula a %?</label>
                 <select class="in" data-bind="comissao.incidencia">
-                  <option value="excedente">Sobre o que ultrapassar a meta (ex.: acima de R$ 200.000,00)</option>
+                  <option value="excedente">Sobre o que ultrapassar a meta</option>
                   <option value="total_atingido">Sobre o valor total assim que atingir a meta</option>
                 </select>
               </div>
@@ -418,8 +418,8 @@ export function render(main, id) {
       percentual: 0,
       gatilhoValor: 0,
       incidencia: 'excedente',
-      baseCalculo: 'os ganhos / arrecadação bruta do evento ou projeto',
-      prazoApuracao: 'em até 05 (cinco) dias úteis após a apuração',
+      baseCalculo: PADRAO_COMISSAO_CLIENTE.base,
+      prazoApuracao: PADRAO_COMISSAO_CLIENTE.prazo,
     };
     if (op.condicoesExtras == null) op.condicoesExtras = '';
     const precoSec = opEl.querySelector('#sum').closest('.sec');
@@ -450,19 +450,6 @@ export function render(main, id) {
       if (!num(op.valorMensalFinalManual) && cNow.final > 0) op.valorMensalFinalManual = cNow.final;
       changed();
       tabPlanos();
-    });
-    precoSec.querySelector('#btn-preset-com-prop')?.addEventListener('click', () => {
-      op.comissao ||= {};
-      op.comissao.ativo = true;
-      if (!num(op.comissao.percentual)) op.comissao.percentual = 10;
-      if (!num(op.comissao.gatilhoValor)) op.comissao.gatilhoValor = 200000;
-      op.comissao.incidencia ||= 'excedente';
-      op.comissao.baseCalculo ||=
-        'os ganhos / arrecadação bruta do evento (venda de convites, mesas e cotas de patrocínio)';
-      op.comissao.prazoApuracao ||= 'em até 05 (cinco) dias úteis após a realização do evento';
-      changed();
-      tabPlanos();
-      toast('Comissão sobre ganhos a partir de R$ 200.000,00 ativada!');
     });
     bind(precoSec, op, (path, val, source) => {
       syncFields(path, val, source);
