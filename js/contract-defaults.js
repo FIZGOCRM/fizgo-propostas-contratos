@@ -27,3 +27,8 @@ export const isContratoEquipe = (ct) => Boolean(
     ['colaborador_mei', 'colaborador_autonomo', 'colaborador_clt', 'sublocacao_ia'].includes(ct.modeloId) ||
     ['colaborador_mei', 'colaborador_autonomo', 'colaborador_clt', 'sublocacao_ia'].includes(ct.revisaoJuridica?.baseId))
 );
+
+// Tabela de valores por serviço do prestador (ex.: R$ 170 por cliente de design, R$ 150 por captação).
+// tipo 'cliente': valor mensal por cliente atendido naquele serviço; tipo 'unidade': valor por entrega realizada.
+export const linhasTabelaPrestador = (tabela) => (tabela || []).filter((l) => l && Number(l.valor) > 0 && String(l.servico || '').trim());
+export const maiorValorTabela = (tabela) => Math.max(0, ...linhasTabelaPrestador(tabela).map((l) => Number(l.valor)));

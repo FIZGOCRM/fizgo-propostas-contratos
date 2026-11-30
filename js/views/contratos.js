@@ -386,7 +386,9 @@ export function render(main, area = '') {
           ? `<span class="doc-badge-pill warn">Coworking & IA</span> Cessão de Espaço`
           : `<span class="doc-badge-pill ok">${regime === 'CLT' ? 'CLT' : regime === 'PF' ? 'Autônomo' : 'Prestador PJ'}</span> ${esc(ct.tipoServico || colab?.cargo || 'Prestação de serviços')}`;
         const per = ct.params?.periodicidadePrestador || 'Mensal';
-        const valorTxtPrest = per === 'Por Cliente' ? `${brlShort(c.final)}<span class="small muted">/cliente</span>`
+        const tab = (ct.params?.tabelaPrestador || []).filter((l) => num(l.valor) > 0);
+        const valorTxtPrest = tab.length ? tab.map((l) => `${brlShort(l.valor)}<span class="small muted">/${l.tipo === 'unidade' ? esc(l.servico) : `cliente ${esc(l.servico)}`}</span>`).join('<br>')
+          : per === 'Por Cliente' ? `${brlShort(c.final)}<span class="small muted">/cliente</span>`
           : per === 'Por Projeto' ? `${brlShort(c.unicoTotal || c.final)}<span class="small muted">/projeto</span>`
           : per === 'Por Hora' ? `${brlShort(c.final)}<span class="small muted">/hora</span>`
           : c.final > 0 ? `${brlShort(ct.mensalidadeVigente || c.final)}<span class="small muted">/mês</span>` : 'Só variável';

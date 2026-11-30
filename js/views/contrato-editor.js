@@ -238,7 +238,8 @@ export function render(main, id) {
     const fs = store.state.catalogo.funcoes || [];
     const c = calcOpcao(ct.opcao, ct.params);
     const per = ct.params?.periodicidadePrestador || 'Mensal';
-    const valorAtual = per === 'Por Cliente' ? `${brl(c.final)} por cliente/mês` : per === 'Por Projeto' ? `${brl(c.unicoTotal || c.final)} por projeto` : per === 'Por Hora' ? `${brl(c.final)} por hora` : c.final > 0 ? `${brl(c.final)} por mês` : 'sem valor fixo';
+    const tabAtual = (ct.params?.tabelaPrestador || []).filter((l) => num(l.valor) > 0);
+    const valorAtual = tabAtual.length ? tabAtual.map((l) => `${brl(l.valor)} ${l.tipo === 'unidade' ? `por ${esc(l.servico)}` : `por cliente de ${esc(l.servico)}/mês`}`).join(' · ') : per === 'Por Cliente' ? `${brl(c.final)} por cliente/mês` : per === 'Por Projeto' ? `${brl(c.unicoTotal || c.final)} por projeto` : per === 'Por Hora' ? `${brl(c.final)} por hora` : c.final > 0 ? `${brl(c.final)} por mês` : 'sem valor fixo';
     tabEl.innerHTML = `
       <div class="note info" style="margin-bottom:14px">${ICON.sparkle}<span>No contrato hoje: <b>${valorAtual}</b>${num(ct.comissaoPct) > 0 ? ` + <b>${pct(ct.comissaoPct)}</b> variável` : ''}, início em <b>${fmtDate(ct.dataInicio)}</b>. Os campos abaixo são do cadastro de ${esc(colab.nome)}.</span></div>
       <div class="sec"><div class="sec-h"><div><h3>${ICON.wallet} Valor e forma de pagamento</h3><p>Critérios do contrato da equipe: valor pelos serviços do escopo, nunca salário. Valem só para este prestador.</p></div></div>
@@ -249,6 +250,9 @@ export function render(main, id) {
           ${field('Base da parte variável', inp('comissaoBase', 'placeholder="Em branco: faturamento de serviços recebido pela Fizgo"'), 'c8')}
           ${field('Início da prestação', inp('dataInicio', 'type="date"'), 'c6', 'Não pode ser anterior à abertura do CNPJ.')}
         </div></div>
+      <div class="sec"><div class="sec-h"><div><h3>${ICON.wallet} Tabela de valores por serviço</h3><p>Use quando o prestador recebe valores diferentes por tipo de serviço (ex.: R$ 170 por cliente de design, R$ 150 por captação). Se preenchida, substitui o valor único acima.</p></div></div>
+        <div id="tab-val"></div>
+        <button class="btn btn-sm" data-act="add-linha">${ICON.plus} Adicionar serviço</button></div>
       <div class="sec"><div class="sec-h"><div><h3>${ICON.file} Função e escopo</h3><p>A função define objeto, entregáveis, prazos de conclusão e o risco de pejotização.</p></div></div>
         <div class="fgrid">
           ${field('Função principal', `<select class="in" data-bind="funcaoId"><option value="">— escolher —</option>${fs.map((f) => `<option value="${f.id}">${esc(f.nome)}</option>`).join('')}</select>`, 'c6')}
@@ -259,6 +263,37 @@ export function render(main, id) {
         <button class="btn btn-go" data-act="aplicar-equipe">${ICON.refresh} Aplicar ao contrato</button>
       </div>`;
     bind(tabEl, colab, () => store.upsert('colaboradores', colab));
+    const desenharTabela = () => {
+      colab.tabelaValores ||= [];
+      tabEl.querySelector('#tab-val').innerHTML = colab.tabelaValores.map((l, i) => `
+        <div class="fgrid" style="align-items:end;margin-bottom:6px">
+          ${field(i ? '' : 'Serviço', `<input class="in" data-l="${i}" data-k="servico" value="${esc(l.servico || '')}" placeholder="Ex.: design, vídeo, captação">`, 'c4')}
+          ${field(i ? '' : 'Como paga', `<select class="in" data-l="${i}" data-k="tipo"><option value="cliente" ${l.tipo !== 'unidade' ? 'selected' : ''}>Por cliente/mês</option><option value="unidade" ${l.tipo === 'unidade' ? 'selected' : ''}>Por entrega realizada</option></select>`, 'c4')}
+          ${field(i ? '' : 'Valor (R$)', `<input class="in" type="number" step="0.01" min="0" data-l="${i}" data-k="valor" value="${num(l.valor) || ''}">`, 'c3')}
+          <div class="field c1"><button class="btn btn-sm btn-ghost btn-danger" data-del-linha="${i}" title="Remover">${ICON.trash}</button></div>
+        </div>`).join('') || '<p class="small muted">Nenhum serviço na tabela: vale o valor único acima.</p>';
+    };
+    desenharTabela();
+    tabEl.querySelector('#tab-val').addEventListener('input', (ev) => {
+      const el = ev.target.closest('[data-l]');
+      if (!el) return;
+      const l = colab.tabelaValores[Number(el.dataset.l)];
+      l[el.dataset.k] = el.dataset.k === 'valor' ? num(el.value) : el.value;
+      store.upsert('colaboradores', colab);
+    });
+    tabEl.querySelector('#tab-val').addEventListener('change', (ev) => ev.target.dispatchEvent(new Event('input', { bubbles: true })));
+    tabEl.querySelector('#tab-val').addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-del-linha]');
+      if (!b) return;
+      colab.tabelaValores.splice(Number(b.dataset.delLinha), 1);
+      store.upsert('colaboradores', colab);
+      desenharTabela();
+    });
+    tabEl.querySelector('[data-act="add-linha"]').onclick = () => {
+      (colab.tabelaValores ||= []).push({ servico: '', tipo: 'cliente', valor: 0 });
+      store.upsert('colaboradores', colab);
+      desenharTabela();
+    };
     tabEl.querySelector('[data-act="aplicar-equipe"]').onclick = async () => {
       if (!(await confirmDialog('Refazer as cláusulas deste rascunho com os valores e a função do cadastro?', { ok: 'Aplicar' }))) return;
       try {

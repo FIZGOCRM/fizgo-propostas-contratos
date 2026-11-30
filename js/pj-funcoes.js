@@ -24,6 +24,26 @@ export const PJ_FUNCOES = {
     risco: 'medio',
     alerta: 'Suporte de TI tende a ser contínuo e sob demanda. Mantenha os pedidos por chamado escrito, sem plantão nem obrigação de estar disponível em horário fixo, e deixe o prestador decidir quando e de onde atende.',
   },
+  redes: {
+    objeto: 'suporte e manutenção de redes e desenvolvimento de soluções de tecnologia',
+    escopo: [
+      'Instalação, configuração e manutenção preventiva e corretiva das redes de dados (cabeadas e sem fio), roteadores, switches e pontos de acesso da CONTRATANTE e dos clientes por ela indicados.',
+      'Solução dos chamados técnicos de rede, conectividade e equipamentos abertos por escrito.',
+      'Desenvolvimento e implantação das soluções de tecnologia solicitadas por escrito (sistemas, automações e integrações), com a documentação necessária para operá-las.',
+      'Registro das configurações, da topologia e dos acessos de cada rede no repositório indicado pela CONTRATANTE.',
+    ],
+    entregaveis: [
+      ['Chamado de rede solucionado, ou com diagnóstico e plano de solução', 'até 2 (dois) dias úteis após a abertura do chamado'],
+      ['Manutenção preventiva das redes sob responsabilidade da CONTRATADA', '1 (uma) vez por mês, em data combinada por escrito com cada cliente'],
+      ['Solução de tecnologia desenvolvida e implantada', 'no prazo e nas especificações acordados por escrito em cada pedido'],
+      ['Configurações e acessos documentados', 'até 2 (dois) dias úteis após cada alteração'],
+    ],
+    erros: 'configuração incorreta, rede ou equipamento deixado inoperante por falha na execução, acessos não documentados ou solução entregue fora das especificações do pedido',
+    cessaoDireitos: true,
+    software: true,
+    risco: 'medio',
+    alerta: 'Suporte de redes é contínuo e sob demanda. Mantenha os pedidos por chamado escrito, sem plantão nem horário fixo, e deixe o prestador decidir quando e de onde atende. O percentual sobre soluções deve ter base demonstrada a cada mês.',
+  },
   designer: {
     objeto: 'criação de peças gráficas (design)',
     escopo: [
@@ -209,11 +229,12 @@ export function escopoCombinadoPJ(funcoes, colab = {}) {
   const partes = funcoes.filter(Boolean).map((f) => escopoContratualPJ(f, colab));
   if (partes.length <= 1) return partes[0] || escopoContratualPJ(null, colab);
   return {
-    objeto: partes.map((p) => p.objeto).join(' e '),
+    objeto: ((o) => (o.length > 1 ? `${o.slice(0, -1).join(', ')} e ${o[o.length - 1]}` : o[0] || ''))(partes.map((p) => p.objeto)),
     escopo: partes.flatMap((p) => p.escopo),
     entregaveis: partes.flatMap((p) => p.entregaveis),
     erros: partes.map((p) => p.erros).join('; '),
     cessaoDireitos: partes.some((p) => p.cessaoDireitos),
+    software: partes.some((p) => p.software),
     risco: partes.reduce((r, p) => (NIVEL[p.risco] > NIVEL[r] ? p.risco : r), 'baixo'),
     alerta: partes.map((p) => p.alerta).filter(Boolean).join(' '),
     removidos: partes.flatMap((p) => p.removidos),

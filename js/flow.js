@@ -1,5 +1,5 @@
 import { inheritWorkshopContext } from './onboarding-deck.js';
-import { PADRAO_EVENTO, isContratoEquipe } from './contract-defaults.js';
+import { PADRAO_EVENTO, isContratoEquipe, linhasTabelaPrestador, maiorValorTabela } from './contract-defaults.js';
 import { ensureOperations, ensureOperationsSlides, inheritOperations } from './onboarding-operations.js';
 // Regras de negócio do fluxo: criar proposta, aplicar planos, aprovar → gerar contrato, avisos.
 import { selectContractModel } from './contract-selection.js';
@@ -704,6 +704,7 @@ export function atualizarContratoEquipe(ct) {
     nome: funcaoDoColaborador(colab)?.nome || colab.cargo || ct.opcao.nome,
   });
   ct.params.periodicidadePrestador = colab.tipo === 'CLT' ? 'Mensal' : colab.periodicidade || 'Mensal';
+  ct.params.tabelaPrestador = colab.tipo === 'CLT' ? [] : clone(linhasTabelaPrestador(colab.tabelaValores));
   ct.params.cargoCLT = colab.cargo || ''; ct.params.salarioCLT = rem;
   ct.dataInicio = colab.dataInicio || ct.dataInicio;
   ct.contratante = parteDoColaborador(colab);
@@ -725,7 +726,7 @@ export function gerarContratoColaborador(colaboradorId, modeloId = '') {
   const isSublocacao = selectedId === 'sublocacao_ia' || modelo.revisaoJuridica?.baseId === 'sublocacao_ia';
   if ((modelo.regime === 'CLT') !== (regime === 'CLT') && !isSublocacao) throw Error('O regime do colaborador não corresponde ao modelo de contrato.');
   if (modelo.regime && modelo.regime !== regime && !isSublocacao) throw Error('O regime do colaborador não corresponde ao modelo de contrato.');
-  if (!isSublocacao && !(num(colab.remuneracao) > 0) && !(num(colab.comissaoPct) > 0)) throw Error('Informe o valor ou a comissão acordada no cadastro do colaborador.');
+  if (!isSublocacao && !(num(colab.remuneracao) > 0) && !(num(colab.comissaoPct) > 0) && !linhasTabelaPrestador(colab.tabelaValores).length) throw Error('Informe o valor, a tabela por serviço ou a comissão acordada no cadastro do colaborador.');
   if (regime === 'CLT' && !isSublocacao && (!colab.cargo || !colab.dataInicio || !colab.jornada || !colab.localTrabalho || !colab.normaColetiva)) {
     throw Error('Complete cargo, admissão, jornada, local de trabalho e enquadramento coletivo no cadastro CLT.');
   }
@@ -795,6 +796,7 @@ export function gerarContratoColaborador(colaboradorId, modeloId = '') {
       cargoCLT: colab.cargo || '', salarioCLT: num(colab.remuneracao),
       jornadaCLT: colab.jornada || '', localCLT: colab.localTrabalho || '', normaCLT: colab.normaColetiva || '',
       periodicidadePrestador: regime === 'CLT' ? 'Mensal' : colab.periodicidade || 'Mensal',
+      tabelaPrestador: regime === 'CLT' ? [] : clone(linhasTabelaPrestador(colab.tabelaValores)),
     },
     tituloContrato: modelo.tituloContrato,
     tipoServico: modelo.tipoServico,
@@ -1408,9 +1410,11 @@ function prepararContratoPJ(ct, colab) {
   const mensal = (colab.periodicidade || 'Mensal') === 'Mensal';
   const pc = (x) => `${pct(x)} (${inteiroExtenso(num(x))} por cento)`;
   const n = (x) => `${num(x)} (${inteiroExtenso(num(x))})`;
-  const porCliente = colab.periodicidade === 'Por Cliente';
+  const tabela = linhasTabelaPrestador(colab.tabelaValores);
+  const porCliente = colab.periodicidade === 'Por Cliente' || tabela.length > 0;
+  const minimoMulta = (m) => valorTxt(Math.max(rem, maiorValorTabela(tabela)) * num(m));
   const meses = (m) => porCliente
-    ? `valor equivalente a ${n(m)} vezes a média mensal paga à **CONTRATADA** nos 6 (seis) meses anteriores ao fato, ou desde o início do contrato, se menor, e nunca inferior a ${valorTxt(rem * num(m))}`
+    ? `valor equivalente a ${n(m)} vezes a média mensal paga à **CONTRATADA** nos 6 (seis) meses anteriores ao fato, ou desde o início do contrato, se menor, e nunca inferior a ${minimoMulta(m)}`
     : `${valorTxt(rem * num(m))}, equivalente a ${n(m)} ${mensal ? 'vezes o valor mensal dos serviços' : 'vezes o valor de referência'}`;
   // "Valor dos serviços", nunca "salário" ou "remuneração fixa": o preço paga o escopo, não o tempo.
   const remTxt = {
@@ -1443,6 +1447,11 @@ function prepararContratoPJ(ct, colab) {
   // Funções que não produzem obra criativa (TI, financeiro, atendimento) não precisam de cessão de direitos autorais.
   const prop = ct.clausulas.find((c) => c.id === 'propriedadePJ');
   if (prop && !esc.cessaoDireitos) Object.assign(prop, { titulo: 'DOCUMENTAÇÃO E CONFIGURAÇÕES', texto: PROPRIEDADE_SEM_OBRA });
+  // Funções que desenvolvem software: a cessão cobre também sistemas e códigos (Lei 9.609/1998, art. 4º).
+  if (prop && esc.software && !prop.texto.includes('9.609')) {
+    const itens = (prop.texto.match(/\{\{n\}\}\.\d+\./g) || []).length;
+    prop.texto += `\n\n{{n}}.${itens + 1}. Os sistemas, códigos-fonte, scripts, automações e integrações desenvolvidos pela **CONTRATADA** em razão deste contrato pertencem à **CONTRATANTE**, nos termos do art. 4º da Lei nº 9.609/1998, e serão entregues com o código-fonte, as credenciais e a documentação necessários para mantê-los, inclusive após o encerramento do contrato. Ferramentas e bibliotecas preexistentes da **CONTRATADA** ou de terceiros continuam de seus titulares e serão identificadas, com licença compatível com o uso contratado.`;
+  }
   // Parte variável: base definida e demonstrada, para não parecer participação nos lucros de empregado.
   const rp = ct.clausulas.find((c) => c.id === 'remuneracaoPJ');
   if (rp && comissao > 0) {

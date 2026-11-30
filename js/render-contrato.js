@@ -1,4 +1,5 @@
 // Monta o contrato a partir dos dados da proposta aprovada + cadastro do cliente + regras.
+import { linhasTabelaPrestador } from './contract-defaults.js';
 import {
   esc,
   mdBlocks,
@@ -205,7 +206,9 @@ export function buildVars(ct, settings) {
         : 'Nos projetos e eventos, serão apuradas as etapas realizadas e as despesas autorizadas não recuperáveis. A proximidade da data do evento, por si só, não impõe pagamento integral por entregas não executadas. Eventual indenização por encerramento antecipado observará o regime legal aplicável e os fatos comprovados.',
       cargoCLT: r.cargoCLT || '[informar cargo]',
       salarioCLT: valorTxt(c.final),
-      remuneracaoPrestador: r.periodicidadePrestador === 'Por Projeto'
+      remuneracaoPrestador: linhasTabelaPrestador(r.tabelaPrestador).length
+        ? `os valores abaixo, sem valor fixo mínimo: ${linhasTabelaPrestador(r.tabelaPrestador).map((l, i) => `(${String.fromCharCode(97 + i)}) ${valorTxt(num(l.valor))} ${l.tipo === 'unidade' ? `por ${String(l.servico).trim()} realizada e entregue` : `por mês para cada cliente da CONTRATANTE cujo serviço de ${String(l.servico).trim()} esteja a cargo da CONTRATADA naquele mês`}`).join('; ')}. A relação de clientes e de entregas de cada mês é combinada por escrito no início do mês e pode variar por acordo entre as partes, e a CONTRATADA pode recusar novos clientes ou entregas. Cliente incluído ou retirado no curso do mês será pago proporcionalmente às entregas realizadas`
+        : r.periodicidadePrestador === 'Por Projeto'
         ? `${valorTxt(c.unicoTotal)} por projeto entregue e aprovado`
         : r.periodicidadePrestador === 'Por Cliente'
           ? `${valorTxt(c.final)} por mês para cada cliente da CONTRATANTE cuja produção esteja a cargo da CONTRATADA naquele mês, conforme a relação de clientes combinada por escrito no início de cada mês. O número de clientes pode variar mês a mês por acordo entre as partes, sem valor fixo mínimo, e a CONTRATADA pode recusar novos clientes. Cliente incluído ou retirado no curso do mês será pago proporcionalmente às entregas realizadas`

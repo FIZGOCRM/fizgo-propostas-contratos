@@ -15,7 +15,9 @@ export function contractIssues(ct, settings) {
   const c = calcOpcao(ct.opcao || {}, ct.params || {});
   if (c.erroParcelamento) issues.push(c.erroParcelamento);
   const comodato = (ct.revisaoJuridica?.baseId || ct.modeloId) === 'sublocacao_ia';
-  if (!comodato && !(c.final > 0 || c.unicoTotal > 0 || c.temComissao)) issues.push('Informe a remuneração ou o preço acordado.');
+  // Contrato da equipe pode ser só variável: tabela por serviço ou percentual.
+  const variavelEquipe = (ct.params?.tabelaPrestador || []).some((l) => num(l.valor) > 0) || num(ct.comissaoPct) > 0;
+  if (!comodato && !(c.final > 0 || c.unicoTotal > 0 || c.temComissao || variavelEquipe)) issues.push('Informe a remuneração ou o preço acordado.');
   if (ct.partes === 'emprego') {
     if (!(c.final > 0) || !ct.params?.cargoCLT || !ct.params?.jornadaCLT || !ct.params?.localCLT || !ct.params?.normaCLT) issues.push('Complete salário, função, jornada, local e enquadramento coletivo do empregado.');
   } else if (c.temMensal && num(ct.params?.prazoMeses) > 48) issues.push('Revise a vigência civil superior a quatro anos, conforme o art. 598 do Código Civil.');
